@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit' if patient else 'Add' }} Patient - ProGen Health Adherence{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    {% include "partials/sidebar.html" %}
+    
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">{{ 'Edit' if patient else 'Add New' }} Patient</h1>
+            <p class="page-subtitle">Enter patient information for risk assessment</p>
+        </div>
+        
+        <div class="card" style="max-width: 600px;">
+            <form method="POST">
+                <div class="grid-2" style="gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="first_name">First Name *</label>
+                        <input type="text" id="first_name" name="first_name" class="form-input" 
+                               value="{{ patient.first_name if patient else '' }}" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label" for="last_name">Last Name *</label>
+                        <input type="text" id="last_name" name="last_name" class="form-input" 
+                               value="{{ patient.last_name if patient else '' }}" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="external_id">External ID</label>
+                    <input type="text" id="external_id" name="external_id" class="form-input" 
+                           value="{{ patient.external_id if patient else '' }}" placeholder="Your internal patient ID">
+                </div>
+                
+                <div class="grid-2" style="gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label" for="zip_code">ZIP Code *</label>
+                        <input type="text" id="zip_code" name="zip_code" class="form-input" 
+                               value="{{ patient.zip_code if patient else '' }}" pattern="[0-9]{5}" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label" for="gender">Gender</label>
+                        <select id="gender" name="gender" class="form-select">
+                            <option value="">Select...</option>
+                            <option value="male" {% if patient and patient.gender == 'male' %}selected{% endif %}>Male</option>
+                            <option value="female" {% if patient and patient.gender == 'female' %}selected{% endif %}>Female</option>
+                            <option value="other" {% if patient and patient.gender == 'other' %}selected{% endif %}>Other</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="insurance_type">Insurance Type</label>
+                    <select id="insurance_type" name="insurance_type" class="form-select">
+                        <option value="">Select...</option>
+                        <option value="Medicare" {% if patient and patient.insurance_type == 'Medicare' %}selected{% endif %}>Medicare</option>
+                        <option value="Medicaid" {% if patient and patient.insurance_type == 'Medicaid' %}selected{% endif %}>Medicaid</option>
+                        <option value="Commercial" {% if patient and patient.insurance_type == 'Commercial' %}selected{% endif %}>Commercial</option>
+                        <option value="Uninsured" {% if patient and patient.insurance_type == 'Uninsured' %}selected{% endif %}>Uninsured</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="chronic_conditions">Chronic Conditions</label>
+                    <input type="text" id="chronic_conditions" name="chronic_conditions" class="form-input" 
+                           value="{{ patient.chronic_conditions | join(', ') if patient and patient.chronic_conditions else '' }}"
+                           placeholder="Diabetes, Hypertension, COPD (comma-separated)">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="current_medications">Current Medications</label>
+                    <input type="text" id="current_medications" name="current_medications" class="form-input" 
+                           value="{{ patient.current_medications | join(', ') if patient and patient.current_medications else '' }}"
+                           placeholder="Metformin, Lisinopril (comma-separated)">
+                </div>
+                
+                <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                    <button type="submit" class="btn btn-primary">
+                        {{ 'Update' if patient else 'Create' }} Patient
+                    </button>
+                    <a href="{{ url_for('patients') }}" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
+{% endblock %}

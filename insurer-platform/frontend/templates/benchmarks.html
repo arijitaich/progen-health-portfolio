@@ -1,0 +1,600 @@
+{% extends "base.html" %}
+
+{% block title %}Industry Benchmarks - ProGen Health Adherence{% endblock %}
+
+{% block extra_css %}
+<style>
+    .benchmark-hero {
+        background: linear-gradient(135deg, rgba(0, 212, 255, 0.15), rgba(123, 44, 191, 0.15));
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .benchmark-hero::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 300px;
+        height: 300px;
+        background: radial-gradient(circle, rgba(0, 212, 255, 0.2) 0%, transparent 70%);
+        border-radius: 50%;
+        transform: translate(50%, -50%);
+    }
+    
+    .benchmark-hero h2 {
+        font-size: 1.75rem;
+        margin-bottom: 0.5rem;
+        color: var(--text-primary);
+    }
+    
+    .benchmark-hero p {
+        color: var(--text-secondary);
+        margin-bottom: 1.5rem;
+    }
+    
+    .benchmark-selector {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+    
+    .benchmark-btn {
+        padding: 0.75rem 1.5rem;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        color: var(--text-primary);
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .benchmark-btn:hover, .benchmark-btn.active {
+        background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+        border-color: transparent;
+        color: white;
+    }
+    
+    .comparison-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .benchmark-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 1.5rem;
+        position: relative;
+    }
+    
+    .benchmark-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+    
+    .benchmark-card-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    
+    .benchmark-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+    
+    .benchmark-badge.above {
+        background: rgba(48, 209, 88, 0.15);
+        color: #30d158;
+    }
+    
+    .benchmark-badge.at {
+        background: rgba(0, 212, 255, 0.15);
+        color: var(--accent-primary);
+    }
+    
+    .benchmark-badge.below {
+        background: rgba(255, 69, 58, 0.15);
+        color: #ff453a;
+    }
+    
+    .benchmark-comparison {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+    
+    .comparison-row {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .comparison-label {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+    }
+    
+    .comparison-bar-container {
+        position: relative;
+        height: 40px;
+        background: var(--bg-tertiary);
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    
+    .comparison-bar {
+        height: 100%;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        padding: 0 1rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: white;
+        transition: width 0.5s ease;
+    }
+    
+    .comparison-bar.your-rate {
+        background: linear-gradient(90deg, #00d4ff, #0891b2);
+    }
+    
+    .comparison-bar.benchmark {
+        background: linear-gradient(90deg, #64748b, #475569);
+        position: absolute;
+        top: 0;
+        opacity: 0.5;
+    }
+    
+    .comparison-marker {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: #ffd700;
+        z-index: 10;
+    }
+    
+    .comparison-marker::after {
+        content: attr(data-label);
+        position: absolute;
+        bottom: -20px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 0.7rem;
+        color: #ffd700;
+        white-space: nowrap;
+    }
+    
+    .gap-analysis-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+    
+    .gap-analysis-table th {
+        text-align: left;
+        padding: 1rem;
+        background: var(--bg-tertiary);
+        color: var(--text-secondary);
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+    
+    .gap-analysis-table th:first-child {
+        border-radius: 8px 0 0 8px;
+    }
+    
+    .gap-analysis-table th:last-child {
+        border-radius: 0 8px 8px 0;
+    }
+    
+    .gap-analysis-table td {
+        padding: 1rem;
+        border-bottom: 1px solid var(--border-color);
+        color: var(--text-primary);
+    }
+    
+    .gap-analysis-table tr:last-child td {
+        border-bottom: none;
+    }
+    
+    .gap-value {
+        font-weight: 600;
+    }
+    
+    .gap-value.positive {
+        color: #30d158;
+    }
+    
+    .gap-value.negative {
+        color: #ff453a;
+    }
+    
+    .improvement-targets {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+        margin-top: 1.5rem;
+    }
+    
+    .target-card {
+        background: var(--bg-tertiary);
+        border-radius: 12px;
+        padding: 1.25rem;
+        text-align: center;
+    }
+    
+    .target-value {
+        font-size: 2rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .target-label {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        margin-top: 0.25rem;
+    }
+    
+    .target-description {
+        font-size: 0.8rem;
+        color: var(--text-tertiary);
+        margin-top: 0.5rem;
+    }
+    
+    .hedis-reference {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-top: 2rem;
+    }
+    
+    .hedis-reference h4 {
+        font-size: 1rem;
+        margin-bottom: 1rem;
+        color: var(--text-primary);
+    }
+    
+    .hedis-table {
+        width: 100%;
+        font-size: 0.85rem;
+    }
+    
+    .hedis-table th, .hedis-table td {
+        padding: 0.75rem;
+        text-align: left;
+    }
+    
+    .hedis-table th {
+        color: var(--text-secondary);
+        font-weight: 500;
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .hedis-table td {
+        color: var(--text-primary);
+    }
+    
+    .percentile-tag {
+        display: inline-block;
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+    
+    .percentile-tag.p90 {
+        background: rgba(48, 209, 88, 0.15);
+        color: #30d158;
+    }
+    
+    .percentile-tag.p75 {
+        background: rgba(0, 212, 255, 0.15);
+        color: var(--accent-primary);
+    }
+    
+    .percentile-tag.p50 {
+        background: rgba(255, 159, 10, 0.15);
+        color: #ff9f0a;
+    }
+    
+    .percentile-tag.p25 {
+        background: rgba(255, 69, 58, 0.15);
+        color: #ff453a;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    {% include "partials/sidebar.html" %}
+    
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">Industry Benchmarks</h1>
+            <p class="page-subtitle">Compare your performance against HEDIS 2024 and CMS Stars benchmarks</p>
+        </div>
+        
+        <!-- Benchmark Selection -->
+        <div class="benchmark-hero">
+            <h2>📊 Benchmark Comparison</h2>
+            <p>Select a benchmark type to see how your plan compares to industry standards</p>
+            <div class="benchmark-selector">
+                <button class="benchmark-btn active" data-type="national" onclick="selectBenchmark('national')">National Average</button>
+                <button class="benchmark-btn" data-type="medicare" onclick="selectBenchmark('medicare')">Medicare Advantage</button>
+                <button class="benchmark-btn" data-type="medicaid" onclick="selectBenchmark('medicaid')">Medicaid</button>
+                <button class="benchmark-btn" data-type="commercial" onclick="selectBenchmark('commercial')">Commercial</button>
+            </div>
+        </div>
+        
+        <!-- Comparison Cards -->
+        <div class="comparison-grid" id="comparison-grid">
+            <!-- Diabetes Adherence -->
+            <div class="benchmark-card">
+                <div class="benchmark-card-header">
+                    <span class="benchmark-card-title">Diabetes Medication Adherence (D10)</span>
+                    <span class="benchmark-badge {{ 'above' if your_rates.diabetes > benchmarks.diabetes.p75 else ('at' if your_rates.diabetes >= benchmarks.diabetes.mean else 'below') }}" id="diabetes-badge">
+                        {% if your_rates.diabetes > benchmarks.diabetes.p75 %}Above 75th{% elif your_rates.diabetes >= benchmarks.diabetes.mean %}At Average{% else %}Below Average{% endif %}
+                    </span>
+                </div>
+                <div class="benchmark-comparison">
+                    <div class="comparison-row">
+                        <span class="comparison-label">Your Rate vs {{ benchmark_type | title }} Average</span>
+                        <div class="comparison-bar-container">
+                            <div class="comparison-bar your-rate" style="width: {{ [your_rates.diabetes * 100, 100] | min }}%">{{ "%.1f"|format(your_rates.diabetes * 100) }}%</div>
+                            <div class="comparison-marker" style="left: {{ benchmarks.diabetes.mean * 100 }}%" data-label="Avg {{ "%.0f"|format(benchmarks.diabetes.mean * 100) }}%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- RASA Adherence -->
+            <div class="benchmark-card">
+                <div class="benchmark-card-header">
+                    <span class="benchmark-card-title">RAS Antagonist Adherence (D11)</span>
+                    <span class="benchmark-badge {{ 'above' if your_rates.rasa > benchmarks.rasa.p75 else ('at' if your_rates.rasa >= benchmarks.rasa.mean else 'below') }}" id="rasa-badge">
+                        {% if your_rates.rasa > benchmarks.rasa.p75 %}Above 75th{% elif your_rates.rasa >= benchmarks.rasa.mean %}At Average{% else %}Below Average{% endif %}
+                    </span>
+                </div>
+                <div class="benchmark-comparison">
+                    <div class="comparison-row">
+                        <span class="comparison-label">Your Rate vs {{ benchmark_type | title }} Average</span>
+                        <div class="comparison-bar-container">
+                            <div class="comparison-bar your-rate" style="width: {{ [your_rates.rasa * 100, 100] | min }}%">{{ "%.1f"|format(your_rates.rasa * 100) }}%</div>
+                            <div class="comparison-marker" style="left: {{ benchmarks.rasa.mean * 100 }}%" data-label="Avg {{ "%.0f"|format(benchmarks.rasa.mean * 100) }}%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Statins Adherence -->
+            <div class="benchmark-card">
+                <div class="benchmark-card-header">
+                    <span class="benchmark-card-title">Statin Adherence (D12)</span>
+                    <span class="benchmark-badge {{ 'above' if your_rates.statins > benchmarks.statins.p75 else ('at' if your_rates.statins >= benchmarks.statins.mean else 'below') }}" id="statins-badge">
+                        {% if your_rates.statins > benchmarks.statins.p75 %}Above 75th{% elif your_rates.statins >= benchmarks.statins.mean %}At Average{% else %}Below Average{% endif %}
+                    </span>
+                </div>
+                <div class="benchmark-comparison">
+                    <div class="comparison-row">
+                        <span class="comparison-label">Your Rate vs {{ benchmark_type | title }} Average</span>
+                        <div class="comparison-bar-container">
+                            <div class="comparison-bar your-rate" style="width: {{ [your_rates.statins * 100, 100] | min }}%">{{ "%.1f"|format(your_rates.statins * 100) }}%</div>
+                            <div class="comparison-marker" style="left: {{ benchmarks.statins.mean * 100 }}%" data-label="Avg {{ "%.0f"|format(benchmarks.statins.mean * 100) }}%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Gap Analysis Table -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Gap Analysis Summary</h3>
+                <button class="btn btn-secondary" onclick="exportGapAnalysis()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    Export
+                </button>
+            </div>
+            
+            <table class="gap-analysis-table">
+                <thead>
+                    <tr>
+                        <th>Measure</th>
+                        <th>Your Rate</th>
+                        <th>National Avg</th>
+                        <th>75th Percentile</th>
+                        <th>Gap to 75th</th>
+                        <th>Members to Convert</th>
+                    </tr>
+                </thead>
+                <tbody id="gap-analysis-body">
+                    {% set diabetes_gap = gap_analysis.get('diabetes_pdc', gap_analysis.get('diabetes', {})) if gap_analysis else {} %}
+                    {% set rasa_gap = gap_analysis.get('hypertension_pdc', gap_analysis.get('rasa', {})) if gap_analysis else {} %}
+                    {% set statins_gap = gap_analysis.get('cholesterol_pdc', gap_analysis.get('statins', {})) if gap_analysis else {} %}
+                    <tr>
+                        <td>Diabetes Adherence (D10)</td>
+                        <td>{{ "%.1f"|format(your_rates.diabetes * 100) }}%</td>
+                        <td>{{ "%.1f"|format(benchmarks.diabetes.mean * 100) }}%</td>
+                        <td>{{ "%.1f"|format(benchmarks.diabetes.p75 * 100) }}%</td>
+                        <td class="gap-value {{ 'positive' if your_rates.diabetes >= benchmarks.diabetes.p75 else 'negative' }}">
+                            {{ "%.1f"|format((your_rates.diabetes - benchmarks.diabetes.p75) * 100) }}%
+                        </td>
+                        <td>{{ diabetes_gap.get('members_to_convert_for_4_star', diabetes_gap.get('members_to_convert', 0)) }}</td>
+                    </tr>
+                    <tr>
+                        <td>RAS Antagonist Adherence (D11)</td>
+                        <td>{{ "%.1f"|format(your_rates.rasa * 100) }}%</td>
+                        <td>{{ "%.1f"|format(benchmarks.rasa.mean * 100) }}%</td>
+                        <td>{{ "%.1f"|format(benchmarks.rasa.p75 * 100) }}%</td>
+                        <td class="gap-value {{ 'positive' if your_rates.rasa >= benchmarks.rasa.p75 else 'negative' }}">
+                            {{ "%.1f"|format((your_rates.rasa - benchmarks.rasa.p75) * 100) }}%
+                        </td>
+                        <td>{{ rasa_gap.get('members_to_convert_for_4_star', rasa_gap.get('members_to_convert', 0)) }}</td>
+                    </tr>
+                    <tr>
+                        <td>Statin Adherence (D12)</td>
+                        <td>{{ "%.1f"|format(your_rates.statins * 100) }}%</td>
+                        <td>{{ "%.1f"|format(benchmarks.statins.mean * 100) }}%</td>
+                        <td>{{ "%.1f"|format(benchmarks.statins.p75 * 100) }}%</td>
+                        <td class="gap-value {{ 'positive' if your_rates.statins >= benchmarks.statins.p75 else 'negative' }}">
+                            {{ "%.1f"|format((your_rates.statins - benchmarks.statins.p75) * 100) }}%
+                        </td>
+                        <td>{{ statins_gap.get('members_to_convert_for_4_star', statins_gap.get('members_to_convert', 0)) }}</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <!-- Improvement Targets -->
+            <div class="improvement-targets">
+                <div class="target-card">
+                    <div class="target-value">{{ total_members_to_convert }}</div>
+                    <div class="target-label">Total Members to Convert</div>
+                    <div class="target-description">To reach 75th percentile across all measures</div>
+                </div>
+                <div class="target-card">
+                    <div class="target-value">${{ "{:,.0f}".format(projected_savings) }}</div>
+                    <div class="target-label">Projected Annual Savings</div>
+                    <div class="target-description">From improved adherence rates</div>
+                </div>
+                <div class="target-card">
+                    <div class="target-value">{{ estimated_star_improvement }}</div>
+                    <div class="target-label">Estimated Stars Impact</div>
+                    <div class="target-description">Potential rating improvement</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- HEDIS Reference Data -->
+        <div class="hedis-reference">
+            <h4>📚 HEDIS 2024 Benchmark Reference</h4>
+            <table class="hedis-table">
+                <thead>
+                    <tr>
+                        <th>Measure</th>
+                        <th>25th %ile</th>
+                        <th>50th %ile</th>
+                        <th>75th %ile</th>
+                        <th>90th %ile</th>
+                        <th>4-Star Cut</th>
+                        <th>5-Star Cut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Diabetes Medications (D10)</td>
+                        <td><span class="percentile-tag p25">77%</span></td>
+                        <td><span class="percentile-tag p50">81%</span></td>
+                        <td><span class="percentile-tag p75">84%</span></td>
+                        <td><span class="percentile-tag p90">87%</span></td>
+                        <td>79%</td>
+                        <td>85%</td>
+                    </tr>
+                    <tr>
+                        <td>RAS Antagonists (D11)</td>
+                        <td><span class="percentile-tag p25">77%</span></td>
+                        <td><span class="percentile-tag p50">81%</span></td>
+                        <td><span class="percentile-tag p75">84%</span></td>
+                        <td><span class="percentile-tag p90">87%</span></td>
+                        <td>79%</td>
+                        <td>85%</td>
+                    </tr>
+                    <tr>
+                        <td>Statins (D12)</td>
+                        <td><span class="percentile-tag p25">73%</span></td>
+                        <td><span class="percentile-tag p50">77%</span></td>
+                        <td><span class="percentile-tag p75">81%</span></td>
+                        <td><span class="percentile-tag p90">84%</span></td>
+                        <td>76%</td>
+                        <td>82%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentBenchmarkType = 'national';
+
+function selectBenchmark(type) {
+    currentBenchmarkType = type;
+    
+    // Update button states
+    document.querySelectorAll('.benchmark-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.dataset.type === type) {
+            btn.classList.add('active');
+        }
+    });
+    
+    // Fetch new benchmark data
+    fetchBenchmarkData(type);
+}
+
+async function fetchBenchmarkData(type) {
+    try {
+        const response = await fetch(`/api/proxy/benchmarks/plan-type/${type}`);
+        const data = await response.json();
+        updateBenchmarkDisplay(data);
+    } catch (error) {
+        console.error('Error fetching benchmarks:', error);
+    }
+}
+
+function updateBenchmarkDisplay(data) {
+    // Update comparison cards with new benchmark data
+    // This would update the markers and comparison values
+    console.log('Updating benchmarks:', data);
+}
+
+function exportGapAnalysis() {
+    // Export gap analysis as CSV
+    const table = document.querySelector('.gap-analysis-table');
+    let csv = [];
+    
+    const rows = table.querySelectorAll('tr');
+    rows.forEach(row => {
+        const cols = row.querySelectorAll('th, td');
+        const rowData = [];
+        cols.forEach(col => rowData.push(col.textContent.trim()));
+        csv.push(rowData.join(','));
+    });
+    
+    const csvContent = csv.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'gap_analysis_report.csv';
+    a.click();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Initialize with national benchmarks
+});
+</script>
+{% endblock %}

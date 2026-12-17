@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome - ProGen Health Adherence{% endblock %}
+
+{% block content %}
+<div class="landing-hero">
+    <div class="landing-logo">
+        <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-teal); margin-bottom: 1rem;">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+        </svg>
+        <h1>ProGen Health Adherence</h1>
+    </div>
+    
+    <p class="landing-tagline">
+        AI-Powered Patient Risk Stratification and Adherence Analytics Platform for Health Insurers
+    </p>
+    
+    <div class="landing-actions">
+        <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg">Sign In</a>
+        <a href="{{ url_for('register') }}" class="btn btn-secondary btn-lg">Get Started</a>
+    </div>
+    
+    <div style="margin-top: 4rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; max-width: 900px;">
+        <div class="card" style="text-align: center;">
+            <div style="color: var(--accent-blue); margin-bottom: 1rem;">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+            </div>
+            <h3>Risk Stratification</h3>
+            <p style="color: var(--text-secondary); font-size: 0.875rem;">
+                AI-powered risk scoring with Census data enrichment
+            </p>
+        </div>
+        
+        <div class="card" style="text-align: center;">
+            <div style="color: var(--accent-teal); margin-bottom: 1rem;">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+            </div>
+            <h3>Real-time Analytics</h3>
+            <p style="color: var(--text-secondary); font-size: 0.875rem;">
+                Comprehensive dashboards and population insights
+            </p>
+        </div>
+        
+        <div class="card" style="text-align: center;">
+            <div style="color: var(--accent-purple); margin-bottom: 1rem;">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </div>
+            <h3>Care Gap Alerts</h3>
+            <p style="color: var(--text-secondary); font-size: 0.875rem;">
+                Proactive intervention recommendations
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - ProGen Health Adherence{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    {% include "partials/sidebar.html" %}
+    
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">Dashboard</h1>
+            <p class="page-subtitle">Population health overview</p>
+        </div>
+        
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                </div>
+                <div class="stat-value">{{ stats.total_patients or 0 }}</div>
+                <div class="stat-label">Total Patients</div>
+            </div>
+            
+            <div class="stat-card critical">
+                <div class="stat-icon" style="background: rgba(255, 69, 58, 0.15); color: var(--risk-critical);">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                </div>
+                <div class="stat-value">{{ stats.critical_patients or 0 }}</div>
+                <div class="stat-label">Critical Risk</div>
+            </div>
+            
+            <div class="stat-card warning">
+                <div class="stat-icon" style="background: rgba(255, 159, 10, 0.15); color: var(--risk-high);">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="8" x2="12" y2="12"/>
+                        <line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                </div>
+                <div class="stat-value">{{ stats.high_risk_patients or 0 }}</div>
+                <div class="stat-label">High Risk</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon" style="background: rgba(48, 209, 88, 0.15); color: var(--accent-teal);">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                </div>
+                <div class="stat-value">{{ "%.1f"|format(stats.avg_risk_score * 100 if stats.avg_risk_score else 0) }}%</div>
+                <div class="stat-label">Avg Risk Score</div>
+            </div>
+        </div>
+        
+        <!-- Main Content Grid -->
+        <div class="grid-2">
+            <!-- Risk Distribution Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Risk Distribution</h3>
+                </div>
+                {% if stats.risk_distribution %}
+                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+                        {% for level, count in stats.risk_distribution.items() %}
+                            <div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                    <span class="badge badge-{{ level }}">{{ level }}</span>
+                                    <span>{{ count }}</span>
+                                </div>
+                                <div class="progress">
+                                    <div class="progress-bar {% if level == 'critical' %}danger{% elif level == 'high' %}warning{% elif level == 'low' %}success{% endif %}" 
+                                         style="width: {{ (count / stats.total_patients * 100) if stats.total_patients else 0 }}%"></div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <p>No risk data available yet</p>
+                    </div>
+                {% endif %}
+            </div>
+            
+            <!-- Segment Distribution Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Patient Segments</h3>
+                </div>
+                {% if stats.patients_by_segment %}
+                    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                        {% for segment, count in stats.patients_by_segment.items() %}
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem; background: var(--bg-panel); border-radius: 8px;">
+                                <span>{{ segment.replace('_', ' ').title() }}</span>
+                                <span class="badge badge-info">{{ count }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <p>No segment data available yet</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Recent Activity -->
+        <div class="card" style="margin-top: 1.5rem;">
+            <div class="card-header">
+                <h3 class="card-title">Recent Activity</h3>
+                <a href="{{ url_for('patients') }}" class="btn btn-secondary btn-sm">View All</a>
+            </div>
+            {% if activity %}
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Description</th>
+                                <th>Time</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in activity %}
+                                <tr>
+                                    <td>
+                                        <span class="badge badge-{% if item.type == 'assessment' %}info{% else %}purple{% endif %}">
+                                            {{ item.type }}
+                                        </span>
+                                    </td>
+                                    <td>{{ item.description }}</td>
+                                    <td style="color: var(--text-secondary);">{{ item.timestamp[:16] }}</td>
+                                    <td>
+                                        {% if item.details.risk_level %}
+                                            <span class="badge badge-{{ item.details.risk_level }}">{{ item.details.risk_level }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                        <line x1="16" y1="2" x2="16" y2="6"/>
+                        <line x1="8" y1="2" x2="8" y2="6"/>
+                        <line x1="3" y1="10" x2="21" y2="10"/>
+                    </svg>
+                    <h3>No Recent Activity</h3>
+                    <p>Start by adding patients or uploading a batch file</p>
+                    <a href="{{ url_for('new_patient') }}" class="btn btn-primary" style="margin-top: 1rem;">Add Patient</a>
+                </div>
+            {% endif %}
+        </div>
+    </main>
+</div>
+{% endblock %}

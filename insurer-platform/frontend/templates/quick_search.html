@@ -1,0 +1,2620 @@
+{% extends "base.html" %}
+
+{% block title %}Quick Search - ProGen Health Adherence{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Enhanced Quick Search Styles */
+    .search-layout {
+        display: grid;
+        grid-template-columns: 380px 1fr;
+        gap: 1.5rem;
+        align-items: start;
+    }
+    
+    @media (max-width: 1200px) {
+        .search-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+    
+    .search-form-card {
+        position: sticky;
+        top: 1.5rem;
+    }
+    
+    .results-container {
+        display: none;
+    }
+    
+    .results-container.active {
+        display: block;
+    }
+    
+    /* Hero Risk Score */
+    .risk-hero {
+        background: linear-gradient(135deg, var(--bg-card) 0%, rgba(30, 30, 35, 0.95) 100%);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+        border: 1px solid var(--border-color);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .risk-hero::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple), var(--accent-pink));
+    }
+    
+    .risk-hero-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+    }
+    
+    @media (max-width: 900px) {
+        .risk-hero-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+    
+    .risk-metric {
+        text-align: center;
+        padding: 1rem;
+        background: rgba(255,255,255,0.03);
+        border-radius: 12px;
+        border: 1px solid rgba(255,255,255,0.05);
+    }
+    
+    .risk-metric-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        line-height: 1;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(135deg, #fff 0%, rgba(255,255,255,0.8) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .risk-metric-value.critical { background: linear-gradient(135deg, #ff4757 0%, #ff6b7a 100%); -webkit-background-clip: text; background-clip: text; }
+    .risk-metric-value.high { background: linear-gradient(135deg, #ffa502 0%, #ffbe4d 100%); -webkit-background-clip: text; background-clip: text; }
+    .risk-metric-value.medium { background: linear-gradient(135deg, #3498db 0%, #5dade2 100%); -webkit-background-clip: text; background-clip: text; }
+    .risk-metric-value.low { background: linear-gradient(135deg, #2ed573 0%, #7bed9f 100%); -webkit-background-clip: text; background-clip: text; }
+    
+    .risk-metric-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--text-tertiary);
+        font-weight: 600;
+    }
+    
+    /* Data Section Cards */
+    .data-section {
+        background: var(--bg-card);
+        border-radius: 16px;
+        border: 1px solid var(--border-color);
+        margin-bottom: 1rem;
+        overflow: hidden;
+    }
+    
+    .data-section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 1.25rem;
+        background: rgba(255,255,255,0.02);
+        border-bottom: 1px solid var(--border-color);
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    
+    .data-section-header:hover {
+        background: rgba(255,255,255,0.04);
+    }
+    
+    .data-section-title {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+    
+    .data-section-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .data-section-icon.blue { background: rgba(52, 152, 219, 0.15); color: #3498db; }
+    .data-section-icon.green { background: rgba(46, 213, 115, 0.15); color: #2ed573; }
+    .data-section-icon.purple { background: rgba(155, 89, 182, 0.15); color: #9b59b6; }
+    .data-section-icon.orange { background: rgba(255, 165, 2, 0.15); color: #ffa502; }
+    .data-section-icon.pink { background: rgba(255, 107, 129, 0.15); color: #ff6b81; }
+    .data-section-icon.teal { background: rgba(0, 206, 201, 0.15); color: #00cec9; }
+    
+    .data-section-badge {
+        font-size: 0.7rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+        background: rgba(255,255,255,0.05);
+        color: var(--text-tertiary);
+    }
+    
+    .data-section-chevron {
+        transition: transform 0.3s;
+    }
+    
+    .data-section.collapsed .data-section-chevron {
+        transform: rotate(-90deg);
+    }
+    
+    .data-section.collapsed .data-section-body {
+        display: none;
+    }
+    
+    .data-section-body {
+        padding: 1.25rem;
+    }
+    
+    /* Data Grid */
+    .data-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+    }
+    
+    .data-grid-item {
+        background: rgba(255,255,255,0.02);
+        border-radius: 10px;
+        padding: 1rem;
+        border: 1px solid rgba(255,255,255,0.04);
+    }
+    
+    .data-grid-label {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-tertiary);
+        margin-bottom: 0.5rem;
+    }
+    
+    .data-grid-value {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    
+    .data-grid-value.money::before {
+        content: '$';
+        opacity: 0.6;
+    }
+    
+    .data-grid-value.percent::after {
+        content: '%';
+        font-size: 0.8em;
+        opacity: 0.6;
+        margin-left: 2px;
+    }
+    
+    /* Segment Display */
+    .segment-display {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1.25rem;
+        background: linear-gradient(135deg, rgba(52, 152, 219, 0.08) 0%, rgba(155, 89, 182, 0.08) 100%);
+        border-radius: 12px;
+        border: 1px solid rgba(52, 152, 219, 0.2);
+    }
+    
+    .segment-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    
+    .segment-content h4 {
+        font-size: 1.1rem;
+        margin-bottom: 0.25rem;
+    }
+    
+    .segment-content p {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        margin: 0;
+    }
+    
+    .segment-strategy {
+        margin-top: 0.75rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    
+    .segment-tag {
+        font-size: 0.7rem;
+        padding: 0.25rem 0.6rem;
+        border-radius: 20px;
+        background: rgba(255,255,255,0.06);
+        color: var(--text-secondary);
+        border: 1px solid rgba(255,255,255,0.08);
+    }
+    
+    /* Progress Bars */
+    .metric-bar {
+        margin-bottom: 1rem;
+    }
+    
+    .metric-bar:last-child {
+        margin-bottom: 0;
+    }
+    
+    .metric-bar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+    
+    .metric-bar-label {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+    }
+    
+    .metric-bar-value {
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+    
+    .metric-bar-track {
+        height: 8px;
+        background: rgba(255,255,255,0.06);
+        border-radius: 4px;
+        overflow: hidden;
+    }
+    
+    .metric-bar-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.8s ease-out;
+    }
+    
+    .metric-bar-fill.blue { background: linear-gradient(90deg, #3498db, #5dade2); }
+    .metric-bar-fill.green { background: linear-gradient(90deg, #2ed573, #7bed9f); }
+    .metric-bar-fill.orange { background: linear-gradient(90deg, #ffa502, #ffbe4d); }
+    .metric-bar-fill.red { background: linear-gradient(90deg, #ff4757, #ff6b7a); }
+    .metric-bar-fill.purple { background: linear-gradient(90deg, #9b59b6, #be7ce8); }
+    
+    /* Key-Value Table */
+    .kv-table {
+        width: 100%;
+    }
+    
+    .kv-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    
+    .kv-row:last-child {
+        border-bottom: none;
+    }
+    
+    .kv-key {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+    }
+    
+    .kv-value {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    
+    /* Recommendations */
+    .recommendation-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+        padding: 1rem;
+        background: rgba(255,255,255,0.02);
+        border-radius: 10px;
+        margin-bottom: 0.75rem;
+        border-left: 3px solid var(--accent-blue);
+    }
+    
+    .recommendation-item.high {
+        border-left-color: #ff4757;
+        background: rgba(255, 71, 87, 0.05);
+    }
+    
+    .recommendation-item.medium {
+        border-left-color: #ffa502;
+        background: rgba(255, 165, 2, 0.05);
+    }
+    
+    .recommendation-item:last-child {
+        margin-bottom: 0;
+    }
+    
+    .recommendation-priority {
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+    
+    .recommendation-priority.high {
+        background: rgba(255, 71, 87, 0.15);
+        color: #ff6b7a;
+    }
+    
+    .recommendation-priority.medium {
+        background: rgba(255, 165, 2, 0.15);
+        color: #ffbe4d;
+    }
+    
+    .recommendation-text {
+        font-size: 0.9rem;
+        color: var(--text-primary);
+    }
+    
+    /* ZIP Header */
+    .zip-header {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .zip-badge {
+        background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+        color: white;
+        font-size: 1.5rem;
+        font-weight: 700;
+        padding: 0.75rem 1.25rem;
+        border-radius: 12px;
+    }
+    
+    .zip-info h2 {
+        font-size: 1.1rem;
+        margin-bottom: 0.25rem;
+    }
+    
+    .zip-info p {
+        font-size: 0.85rem;
+        color: var(--text-tertiary);
+        margin: 0;
+    }
+    
+    /* Tabs */
+    .results-tabs {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+        padding: 0.25rem;
+        background: rgba(255,255,255,0.03);
+        border-radius: 10px;
+        overflow-x: auto;
+    }
+    
+    .results-tab {
+        padding: 0.6rem 1rem;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        background: transparent;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.2s;
+    }
+    
+    .results-tab:hover {
+        color: var(--text-primary);
+        background: rgba(255,255,255,0.05);
+    }
+    
+    .results-tab.active {
+        color: white;
+        background: var(--accent-blue);
+    }
+    
+    .tab-content {
+        display: none;
+    }
+    
+    .tab-content.active {
+        display: block;
+    }
+    
+    /* Nearby Facilities Styles */
+    .facility-card {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        background: rgba(255,255,255,0.03);
+        border-radius: 10px;
+        margin-bottom: 0.75rem;
+        border: 1px solid rgba(255,255,255,0.05);
+        transition: all 0.2s;
+    }
+    
+    .facility-card:hover {
+        background: rgba(255,255,255,0.06);
+        border-color: rgba(0, 255, 136, 0.2);
+    }
+    
+    .facility-card:last-child {
+        margin-bottom: 0;
+    }
+    
+    .facility-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+    }
+    
+    .facility-icon.pharmacy { background: rgba(0, 255, 136, 0.15); color: #00ff88; }
+    .facility-icon.hospital { background: rgba(255, 107, 107, 0.15); color: #ff6b6b; }
+    .facility-icon.urgent { background: rgba(255, 165, 2, 0.15); color: #ffa502; }
+    
+    .facility-details {
+        flex: 1;
+        min-width: 0;
+    }
+    
+    .facility-name {
+        font-weight: 600;
+        font-size: 0.9rem;
+        margin-bottom: 0.25rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .facility-address {
+        font-size: 0.75rem;
+        color: var(--text-tertiary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .facility-meta {
+        text-align: right;
+        flex-shrink: 0;
+    }
+    
+    .facility-distance {
+        font-family: 'SF Mono', monospace;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #00ff88;
+    }
+    
+    .facility-time {
+        font-size: 0.7rem;
+        color: var(--text-tertiary);
+    }
+    
+    .facility-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        font-size: 0.7rem;
+        margin-top: 0.25rem;
+    }
+    
+    .facility-status.open { color: #2ed573; }
+    .facility-status.closed { color: #ff4757; }
+    
+    .facility-status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+    
+    /* Access Score Display */
+    .access-score-display {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1.5rem;
+        background: linear-gradient(135deg, rgba(0, 255, 136, 0.08) 0%, rgba(0, 212, 255, 0.08) 100%);
+        border-radius: 12px;
+        border: 1px solid rgba(0, 255, 136, 0.2);
+        margin-bottom: 1.5rem;
+    }
+    
+    .access-score-circle {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: conic-gradient(var(--score-color, #00ff88) calc(var(--score, 0) * 1%), rgba(255,255,255,0.1) 0);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        position: relative;
+    }
+    
+    .access-score-circle::before {
+        content: '';
+        position: absolute;
+        width: 60px;
+        height: 60px;
+        background: var(--bg-card);
+        border-radius: 50%;
+    }
+    
+    .access-score-value {
+        position: relative;
+        font-size: 1.25rem;
+        font-weight: 700;
+        font-family: 'SF Mono', monospace;
+    }
+    
+    .access-score-info h4 {
+        font-size: 1rem;
+        margin-bottom: 0.25rem;
+    }
+    
+    .access-score-info p {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        margin: 0;
+    }
+    
+    .barriers-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .barrier-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 0.75rem;
+        background: rgba(255, 71, 87, 0.08);
+        border-left: 3px solid #ff4757;
+        border-radius: 0 8px 8px 0;
+        font-size: 0.85rem;
+        color: rgba(255, 255, 255, 0.85);
+    }
+    
+    .barrier-icon {
+        color: #ff4757;
+        flex-shrink: 0;
+    }
+    
+    .geo-loading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem;
+        text-align: center;
+    }
+    
+    .geo-loading-spinner {
+        width: 40px;
+        height: 40px;
+        border: 3px solid rgba(0, 255, 136, 0.2);
+        border-top-color: #00ff88;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 1rem;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+    
+    .geo-error {
+        padding: 2rem;
+        text-align: center;
+        color: var(--text-tertiary);
+    }
+    
+    .mini-map-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.6rem 1rem;
+        background: linear-gradient(135deg, #00d4ff, #00ff88);
+        color: #000;
+        font-weight: 600;
+        font-size: 0.8rem;
+        border-radius: 8px;
+        text-decoration: none;
+        margin-top: 1rem;
+        transition: all 0.2s;
+    }
+    
+    .mini-map-link:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(0, 255, 136, 0.3);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    {% include "partials/sidebar.html" %}
+    
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">Quick Risk Assessment</h1>
+            <p class="page-subtitle">Comprehensive patient insights powered by Census Bureau data</p>
+        </div>
+        
+        <div class="search-layout">
+            <!-- Search Form -->
+            <div class="card search-form-card">
+                <div class="card-header">
+                    <h3 class="card-title">Patient Parameters</h3>
+                </div>
+                <form id="enrichForm">
+                    <div class="form-group">
+                        <label class="form-label" for="zip_code">ZIP Code *</label>
+                        <input type="text" id="zip_code" name="zip_code" class="form-input" 
+                               placeholder="Enter 5-digit ZIP code" pattern="[0-9]{5}" required>
+                    </div>
+                    
+                    <div class="grid-2" style="gap: 1rem;">
+                        <div class="form-group">
+                            <label class="form-label" for="age">Age</label>
+                            <input type="number" id="age" name="age" class="form-input" 
+                                   placeholder="Patient age" min="0" max="120">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="gender">Gender</label>
+                            <select id="gender" name="gender" class="form-select">
+                                <option value="">Select...</option>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label" for="insurance_type">Insurance Type</label>
+                        <select id="insurance_type" name="insurance_type" class="form-select">
+                            <option value="">Select...</option>
+                            <option value="Medicare">Medicare</option>
+                            <option value="Medicaid">Medicaid</option>
+                            <option value="Commercial">Commercial</option>
+                            <option value="Uninsured">Uninsured</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label" for="chronic_conditions">Chronic Conditions</label>
+                        <input type="text" id="chronic_conditions" name="chronic_conditions" class="form-input" 
+                               placeholder="Diabetes, Hypertension, COPD">
+                        <small style="color: var(--text-tertiary); font-size: 0.75rem;">Comma-separated</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label" for="current_medications">Current Medications</label>
+                        <input type="text" id="current_medications" name="current_medications" class="form-input" 
+                               placeholder="Metformin, Lisinopril">
+                        <small style="color: var(--text-tertiary); font-size: 0.75rem;">Comma-separated</small>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 1rem;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                        Run Assessment
+                    </button>
+                </form>
+            </div>
+            
+            <!-- Results Container -->
+            <div class="results-container" id="resultsContainer">
+                <div id="resultsContent"></div>
+            </div>
+            
+            <!-- Loading State -->
+            <div class="card" id="loadingCard" style="display: none;">
+                <div class="loading">
+                    <div class="spinner"></div>
+                </div>
+                <p style="text-align: center; color: var(--text-secondary); margin-top: 1rem;">
+                    Fetching Census data and calculating risk...
+                </p>
+            </div>
+            
+            <!-- Placeholder -->
+            <div class="card" id="placeholderCard">
+                <div class="empty-state">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="opacity: 0.5;">
+                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <h3>Enter Patient Parameters</h3>
+                    <p>Get comprehensive risk insights from Census Bureau data including SAHIE, SAIPE, CRE, and ZBP datasets</p>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Store geo data globally for the page
+let geoData = null;
+let geoLoading = false;
+let geoError = null;
+
+document.getElementById('enrichForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const form = e.target;
+    const zipCode = form.zip_code.value;
+    const data = {
+        zip_code: zipCode,
+        age: form.age.value ? parseInt(form.age.value) : null,
+        gender: form.gender.value || null,
+        insurance_type: form.insurance_type.value || null,
+        chronic_conditions: form.chronic_conditions.value 
+            ? form.chronic_conditions.value.split(',').map(s => s.trim()).filter(s => s) 
+            : [],
+        current_medications: form.current_medications.value 
+            ? form.current_medications.value.split(',').map(s => s.trim()).filter(s => s) 
+            : []
+    };
+    
+    // Show loading
+    document.getElementById('placeholderCard').style.display = 'none';
+    document.getElementById('resultsContainer').classList.remove('active');
+    document.getElementById('loadingCard').style.display = 'block';
+    
+    // Reset geo data
+    geoData = null;
+    geoLoading = true;
+    geoError = null;
+    
+    try {
+        // Step 1: Fetch Google Maps geo data FIRST (for proximity metrics)
+        let geoResponse = null;
+        try {
+            geoResponse = await fetch('/api/geo/analyze', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    zip_code: zipCode,
+                    patient_address: zipCode,
+                    search_radius_miles: 10,
+                    include_pharmacies: true,
+                    include_hospitals: true,
+                    include_urgent_care: true,
+                    include_grocery: true,
+                    travel_mode: 'driving'
+                })
+            });
+            
+            if (geoResponse && geoResponse.ok) {
+                geoData = await geoResponse.json();
+            }
+        } catch (err) {
+            console.warn('Geo API not available:', err);
+            geoError = 'Facility data unavailable';
+        }
+        geoLoading = false;
+        
+        // Step 2: Add Google Maps proximity data to enrichment request
+        // This allows the risk scoring to use real-time proximity data
+        if (geoData) {
+            // Get nearest pharmacy distance in miles
+            if (geoData.pharmacies && geoData.pharmacies[0]?.distance_meters) {
+                data.pharmacy_distance_miles = geoData.pharmacies[0].distance_meters / 1609.34;
+            }
+            // Get nearest grocery distance in miles
+            if (geoData.grocery_stores && geoData.grocery_stores[0]?.distance_meters) {
+                data.grocery_distance_miles = geoData.grocery_stores[0].distance_meters / 1609.34;
+            }
+            // Get grocery count for food desert detection
+            data.grocery_count_nearby = geoData.grocery_stores?.length || 0;
+        }
+        
+        // Step 3: Fetch enrichment data WITH proximity metrics
+        const enrichResponse = await fetch('/api/enrich-direct', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+        
+        if (!enrichResponse.ok) throw new Error('Enrichment failed');
+        
+        const result = await enrichResponse.json();
+        
+        displayResults(result, data.zip_code);
+    } catch (error) {
+        console.error(error);
+        alert('Failed to run risk assessment. Please try again.');
+        document.getElementById('loadingCard').style.display = 'none';
+        document.getElementById('placeholderCard').style.display = 'block';
+    }
+});
+
+function formatNumber(num) {
+    if (num === null || num === undefined) return '-';
+    return new Intl.NumberFormat().format(num);
+}
+
+function formatMoney(num) {
+    // Handle null, undefined, and Census Bureau sentinel values (large negative numbers)
+    if (num === null || num === undefined || num < -1000000) return 'N/A';
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(num);
+}
+
+function formatPercent(num, decimals = 1) {
+    if (num === null || num === undefined) return '-';
+    return num.toFixed(decimals) + '%';
+}
+
+function formatLabel(str) {
+    if (!str) return '-';
+    return str.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+}
+
+function getRiskClass(risk) {
+    const r = (risk || '').toLowerCase();
+    if (r === 'critical') return 'critical';
+    if (r === 'high') return 'high';
+    if (r === 'medium' || r === 'moderate') return 'medium';
+    return 'low';
+}
+
+function getBarColor(value, inverse = false) {
+    if (inverse) {
+        if (value > 70) return 'red';
+        if (value > 40) return 'orange';
+        return 'green';
+    }
+    if (value >= 70) return 'green';
+    if (value >= 40) return 'orange';
+    return 'red';
+}
+
+function displayResults(result, zipCode) {
+    document.getElementById('loadingCard').style.display = 'none';
+    document.getElementById('resultsContainer').classList.add('active');
+    
+    const risk = result.risk_assessment || {};
+    const sdoh = result.sdoh_factors || {};
+    const rawSdoh = sdoh.raw_sdoh || {};
+    const adherence = result.medication_adherence || {};
+    const analytics = result.insurance_analytics || {};
+    const segment = analytics.adherence_segment || {};
+    const recommendations = result.recommendations?.interventions || [];
+    const interventionRecs = analytics.intervention_recommendations?.recommended_interventions || [];
+    const rawData = result.raw_enrichment_data || {};
+    const censusData = rawData.census_data || {};
+    const derivedMetrics = censusData.derived_metrics || {};
+    const areaStats = censusData.area_statistics || {};
+    const rawCensus = censusData.raw_census_data || {};
+    
+    // Debug: Log area stats to see if isolation score is present
+    console.log('Area Statistics:', areaStats);
+    console.log('Rural Isolation Score:', areaStats.rural_isolation_score);
+    console.log('Geographic Risk Level:', areaStats.geographic_risk_level);
+    
+    // Fix: Use correct property names with _data suffix
+    const sahie = censusData.sahie_data || {};
+    const saipe = censusData.saipe_data || {};
+    const zbp = censusData.zbp_data || {};
+    const cre = censusData.cre_data || {};
+    // Also get social determinants data
+    const socialDet = rawData.social_determinants || {};
+    const povertyEst = socialDet.poverty_estimates || {};
+    const facilityAccess = socialDet.facility_access || {};
+    const insuranceCov = socialDet.health_insurance_coverage || {};
+    const communityVuln = socialDet.community_vulnerability || {};
+    const liveIntelligence = result.live_intelligence || {};
+    
+    const riskLevel = risk.overall_risk || 'unknown';
+    const riskScore = risk.risk_score ? (risk.risk_score * 100).toFixed(1) : 0;
+    const adherenceScore = adherence.predicted_adherence_score ? (adherence.predicted_adherence_score * 100).toFixed(1) : 0;
+    const riskClass = getRiskClass(riskLevel);
+    
+    // Get geographic/isolation data from area_statistics
+    const ruralIsolationScore = areaStats.rural_isolation_score;
+    const geoRiskLevel = areaStats.geographic_risk_level || 'unknown';
+    
+    let html = `
+        <!-- ZIP Header -->
+        <div class="zip-header">
+            <div class="zip-badge">${zipCode}</div>
+            <div class="zip-info">
+                <h2>Risk Assessment Complete</h2>
+                <p>Data from SAHIE, SAIPE, CRE & ZBP Census datasets</p>
+            </div>
+        </div>
+        
+        <!-- Hero Risk Metrics -->
+        <div class="risk-hero">
+            <div class="risk-hero-grid">
+                <div class="risk-metric">
+                    <div class="risk-metric-value ${riskClass}">${riskLevel.toUpperCase()}</div>
+                    <div class="risk-metric-label">Risk Level</div>
+                </div>
+                <div class="risk-metric">
+                    <div class="risk-metric-value">${riskScore}<span style="font-size: 0.5em; opacity: 0.7;">%</span></div>
+                    <div class="risk-metric-label">Risk Score</div>
+                </div>
+                <div class="risk-metric">
+                    <div class="risk-metric-value ${parseFloat(adherenceScore) >= 70 ? 'low' : parseFloat(adherenceScore) >= 50 ? 'medium' : 'high'}">${adherenceScore}<span style="font-size: 0.5em; opacity: 0.7;">%</span></div>
+                    <div class="risk-metric-label">Predicted Adherence</div>
+                </div>
+                <div class="risk-metric">
+                    <div class="risk-metric-value ${ruralIsolationScore >= 70 ? 'high' : ruralIsolationScore >= 40 ? 'medium' : 'low'}">${ruralIsolationScore !== null && ruralIsolationScore !== undefined ? ruralIsolationScore.toFixed(0) : 'N/A'}</div>
+                    <div class="risk-metric-label">Isolation Score</div>
+                </div>
+                <div class="risk-metric">
+                    <div class="risk-metric-value">${formatLabel(geoRiskLevel)}</div>
+                    <div class="risk-metric-label">Area Type</div>
+                </div>
+                <div class="risk-metric">
+                    <div class="risk-metric-value">${formatLabel(segment.segment || 'N/A')}</div>
+                    <div class="risk-metric-label">Population Segment</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tabs -->
+        <div class="results-tabs">
+            <button class="results-tab active" data-tab="overview">Overview</button>
+            <button class="results-tab" data-tab="live">Live Intelligence</button>
+            <button class="results-tab" data-tab="nearby">Nearby Facilities</button>
+            <button class="results-tab" data-tab="demographics">Demographics</button>
+            <button class="results-tab" data-tab="economics">Economics</button>
+            <button class="results-tab" data-tab="healthcare">Healthcare</button>
+            <button class="results-tab" data-tab="business">Business</button>
+            <button class="results-tab" data-tab="raw">Raw Data</button>
+        </div>
+        
+        <!-- Overview Tab -->
+        <div class="tab-content active" id="tab-overview">
+            <!-- Consolidated Analysis Report -->
+            ${renderConsolidatedAnalysis(zipCode, riskLevel, riskScore, adherenceScore, sdoh, segment)}
+            
+            <!-- Segment Info -->
+            <div class="data-section">
+                <div class="data-section-header" onclick="toggleSection(this)">
+                    <div class="data-section-title">
+                        <div class="data-section-icon purple">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                <circle cx="9" cy="7" r="4"/>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            </svg>
+                        </div>
+                        Population Segment Analysis
+                    </div>
+                    <svg class="data-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </div>
+                <div class="data-section-body">
+                    <div class="segment-display">
+                        <div class="segment-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                <circle cx="8.5" cy="7" r="4"/>
+                                <polyline points="17 11 19 13 23 9"/>
+                            </svg>
+                        </div>
+                        <div class="segment-content">
+                            <h4>${formatLabel(segment.segment || 'Unknown Segment')}</h4>
+                            <p>Management Strategy: <strong>${formatLabel(segment.management_strategy || 'standard')}</strong></p>
+                            <div class="segment-strategy">
+                                ${(segment.characteristics || []).map(c => `<span class="segment-tag">${c}</span>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- SDOH Factors -->
+            <div class="data-section">
+                <div class="data-section-header" onclick="toggleSection(this)">
+                    <div class="data-section-title">
+                        <div class="data-section-icon green">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                                <polyline points="9 22 9 12 15 12 15 22"/>
+                            </svg>
+                        </div>
+                        Social Determinants of Health
+                    </div>
+                    <span class="data-section-badge">SDOH</span>
+                    <svg class="data-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </div>
+                <div class="data-section-body">
+                    <div class="data-grid">
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Income Level</div>
+                            <div class="data-grid-value">${formatLabel(sdoh.income_level)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Education Level</div>
+                            <div class="data-grid-value">${formatLabel(sdoh.education_level)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Healthcare Access (Census)</div>
+                            <div class="data-grid-value">${formatLabel(sdoh.healthcare_access)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Healthcare Access (Maps)</div>
+                            <div class="data-grid-value" style="color: ${geoData?.access_score >= 70 ? '#2ed573' : geoData?.access_score >= 40 ? '#ffa502' : geoData ? '#ff4757' : 'inherit'};">
+                                ${geoData && !geoLoading ? (geoData.access_level ? formatLabel(geoData.access_level) : Math.round(geoData.access_score) + '/100') : geoLoading ? 'Loading...' : 'N/A'}
+                            </div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Employment Stability</div>
+                            <div class="data-grid-value">${formatLabel(sdoh.employment_stability)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Nearest Pharmacy</div>
+                            <div class="data-grid-value" style="color: #4285f4;">
+                                ${geoData?.pharmacies?.[0]?.distance_text || (geoLoading ? 'Loading...' : 'N/A')}
+                            </div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Median Income</div>
+                            <div class="data-grid-value">${formatMoney(sdoh.median_income)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Poverty Rate</div>
+                            <div class="data-grid-value">${formatPercent(sdoh.poverty_rate)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Uninsured Rate</div>
+                            <div class="data-grid-value">${formatPercent(sdoh.uninsured_rate)}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Risk Factors -->
+            ${sdoh.risk_factors && sdoh.risk_factors.length > 0 ? `
+            <div class="data-section">
+                <div class="data-section-header" onclick="toggleSection(this)">
+                    <div class="data-section-title">
+                        <div class="data-section-icon orange">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                                <line x1="12" y1="9" x2="12" y2="13"/>
+                                <line x1="12" y1="17" x2="12.01" y2="17"/>
+                            </svg>
+                        </div>
+                        Identified Risk Factors
+                    </div>
+                    <span class="data-section-badge">${sdoh.risk_factors.length} found</span>
+                    <svg class="data-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </div>
+                <div class="data-section-body">
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                        ${sdoh.risk_factors.map(f => `<span class="badge badge-high">${f}</span>`).join('')}
+                    </div>
+                </div>
+            </div>
+            ` : ''}
+            
+            <!-- Recommendations -->
+            ${(recommendations.length > 0 || interventionRecs.length > 0) ? `
+            <div class="data-section">
+                <div class="data-section-header" onclick="toggleSection(this)">
+                    <div class="data-section-title">
+                        <div class="data-section-icon blue">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 11l3 3L22 4"/>
+                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                            </svg>
+                        </div>
+                        Recommended Interventions
+                    </div>
+                    <span class="data-section-badge">${recommendations.length || interventionRecs.length} actions</span>
+                    <svg class="data-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </div>
+                <div class="data-section-body">
+                    ${recommendations.length > 0 ? recommendations.map(r => `
+                        <div class="recommendation-item ${r.priority || 'medium'}">
+                            <span class="recommendation-priority ${r.priority || 'medium'}">${(r.priority || 'medium').toUpperCase()}</span>
+                            <span class="recommendation-text">${r.recommendation}</span>
+                        </div>
+                    `).join('') : interventionRecs.map(r => `
+                        <div class="recommendation-item ${r.priority || 'medium'}">
+                            <span class="recommendation-priority ${r.priority || 'medium'}">${(r.priority || 'medium').toUpperCase()}</span>
+                            <div>
+                                <div class="recommendation-text" style="font-weight: 600;">${r.intervention}</div>
+                                <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;">${r.description}</div>
+                                <div style="font-size: 0.75rem; color: var(--text-tertiary); margin-top: 0.5rem;">
+                                    Expected Impact: ${r.expected_impact} | ROI: ${r.estimated_roi}
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+            ` : ''}
+        </div>
+        
+        <!-- Live Intelligence Tab -->
+        <div class="tab-content" id="tab-live">
+            ${renderLiveIntelligenceTab(liveIntelligence)}
+        </div>
+        
+        <!-- Nearby Facilities Tab (Google Maps Data) -->
+        <div class="tab-content" id="tab-nearby">
+            ${renderNearbyFacilitiesTab(zipCode)}
+        </div>
+        
+        <!-- Demographics Tab -->
+        <div class="tab-content" id="tab-demographics">
+            <div class="data-section">
+                <div class="data-section-header" onclick="toggleSection(this)">
+                    <div class="data-section-title">
+                        <div class="data-section-icon blue">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                <circle cx="9" cy="7" r="4"/>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            </svg>
+                        </div>
+                        Population Statistics
+                    </div>
+                    <span class="data-section-badge">Census Data</span>
+                    <svg class="data-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </div>
+                <div class="data-section-body">
+                    <div class="data-grid">
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Total Population (ZIP)</div>
+                            <div class="data-grid-value">${formatNumber(rawCensus.total_population)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">County Population</div>
+                            <div class="data-grid-value">${formatNumber(communityVuln.population || saipe.poverty_universe_count)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Children in Poverty (Under 18)</div>
+                            <div class="data-grid-value">${formatNumber(saipe.children_under_18_poverty_count || povertyEst.children_under_18_poverty_count)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Children in Poverty (5-17)</div>
+                            <div class="data-grid-value">${formatNumber(saipe.children_5_17_poverty_count || povertyEst.children_5_17_poverty_count)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Total in Poverty</div>
+                            <div class="data-grid-value">${formatNumber(saipe.total_poverty_count || povertyEst.total_poverty_count)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">County Name</div>
+                            <div class="data-grid-value">${saipe.county_name || povertyEst.county_name || '-'}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="data-section">
+                <div class="data-section-header" onclick="toggleSection(this)">
+                    <div class="data-section-title">
+                        <div class="data-section-icon teal">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                                <line x1="3" y1="9" x2="21" y2="9"/>
+                                <line x1="9" y1="21" x2="9" y2="9"/>
+                            </svg>
+                        </div>
+                        Community Vulnerability (CRE)
+                    </div>
+                    <span class="data-section-badge">Risk Score: ${communityVuln.vulnerability_score || cre.vulnerability_score || '-'}</span>
+                    <svg class="data-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </div>
+                <div class="data-section-body">
+                    <div class="metric-bar">
+                        <div class="metric-bar-header">
+                            <span class="metric-bar-label">Zero Vulnerability Components</span>
+                            <span class="metric-bar-value">${formatPercent(communityVuln.zero_vulnerability_pct || cre.zero_components_pct)}</span>
+                        </div>
+                        <div class="metric-bar-track">
+                            <div class="metric-bar-fill green" style="width: ${communityVuln.zero_vulnerability_pct || cre.zero_components_pct || 0}%"></div>
+                        </div>
+                    </div>
+                    <div class="metric-bar">
+                        <div class="metric-bar-header">
+                            <span class="metric-bar-label">Moderate Vulnerability (1-2 Components)</span>
+                            <span class="metric-bar-value">${formatPercent(communityVuln.moderate_vulnerability_pct || cre.one_two_components_pct)}</span>
+                        </div>
+                        <div class="metric-bar-track">
+                            <div class="metric-bar-fill orange" style="width: ${communityVuln.moderate_vulnerability_pct || cre.one_two_components_pct || 0}%"></div>
+                        </div>
+                    </div>
+                    <div class="metric-bar">
+                        <div class="metric-bar-header">
+                            <span class="metric-bar-label">High Vulnerability (3+ Components)</span>
+                            <span class="metric-bar-value">${formatPercent(communityVuln.high_vulnerability_pct || cre.three_plus_components_pct)}</span>
+                        </div>
+                        <div class="metric-bar-track">
+                            <div class="metric-bar-fill red" style="width: ${communityVuln.high_vulnerability_pct || cre.three_plus_components_pct || 0}%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Economics Tab -->
+        <div class="tab-content" id="tab-economics">
+            <div class="data-section">
+                <div class="data-section-header" onclick="toggleSection(this)">
+                    <div class="data-section-title">
+                        <div class="data-section-icon green">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="12" y1="1" x2="12" y2="23"/>
+                                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                            </svg>
+                        </div>
+                        Income & Poverty Statistics
+                    </div>
+                    <span class="data-section-badge">SAIPE Data</span>
+                    <svg class="data-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </div>
+                <div class="data-section-body">
+                    <div class="data-grid">
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">ZIP Median Household Income</div>
+                            <div class="data-grid-value">${formatMoney(areaStats.median_household_income || rawCensus.median_household_income)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">County Median Income</div>
+                            <div class="data-grid-value">${formatMoney(saipe.median_household_income || povertyEst.county_median_household_income)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">ZIP Poverty Rate</div>
+                            <div class="data-grid-value">${formatPercent(areaStats.poverty_rate || derivedMetrics.poverty_rate_pct)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">County Poverty Rate</div>
+                            <div class="data-grid-value">${formatPercent(saipe.poverty_rate_pct || povertyEst.county_poverty_rate_pct)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Total in Poverty (County)</div>
+                            <div class="data-grid-value">${formatNumber(saipe.total_poverty_count || povertyEst.total_poverty_count)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Education (Bachelor's+)</div>
+                            <div class="data-grid-value">${formatPercent(areaStats.pct_bachelors_or_higher || derivedMetrics.pct_bachelors_or_higher)}</div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 1.5rem;">
+                        <div class="metric-bar">
+                            <div class="metric-bar-header">
+                                <span class="metric-bar-label">ZIP Poverty Rate</span>
+                                <span class="metric-bar-value">${formatPercent(areaStats.poverty_rate || derivedMetrics.poverty_rate_pct)}</span>
+                            </div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill ${getBarColor(areaStats.poverty_rate || derivedMetrics.poverty_rate_pct || 0, true)}" style="width: ${Math.min(areaStats.poverty_rate || derivedMetrics.poverty_rate_pct || 0, 100)}%"></div>
+                            </div>
+                        </div>
+                        <div class="metric-bar">
+                            <div class="metric-bar-header">
+                                <span class="metric-bar-label">County Poverty Rate</span>
+                                <span class="metric-bar-value">${formatPercent(saipe.poverty_rate_pct || povertyEst.county_poverty_rate_pct)}</span>
+                            </div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill ${getBarColor(saipe.poverty_rate_pct || povertyEst.county_poverty_rate_pct || 0, true)}" style="width: ${Math.min(saipe.poverty_rate_pct || povertyEst.county_poverty_rate_pct || 0, 100)}%"></div>
+                            </div>
+                        </div>
+                        <div class="metric-bar">
+                            <div class="metric-bar-header">
+                                <span class="metric-bar-label">Education Level (Bachelor's Degree+)</span>
+                                <span class="metric-bar-value">${formatPercent(areaStats.pct_bachelors_or_higher || derivedMetrics.pct_bachelors_or_higher)}</span>
+                            </div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill blue" style="width: ${Math.min(areaStats.pct_bachelors_or_higher || derivedMetrics.pct_bachelors_or_higher || 0, 100)}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Healthcare Tab -->
+        <div class="tab-content" id="tab-healthcare">
+            <div class="data-section">
+                <div class="data-section-header" onclick="toggleSection(this)">
+                    <div class="data-section-title">
+                        <div class="data-section-icon pink">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                            </svg>
+                        </div>
+                        Health Insurance Coverage
+                    </div>
+                    <span class="data-section-badge">SAHIE Data</span>
+                    <svg class="data-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </div>
+                <div class="data-section-body">
+                    <div class="data-grid">
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">County Insured</div>
+                            <div class="data-grid-value">${formatNumber(sahie.insured_count)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">County Insured Rate</div>
+                            <div class="data-grid-value">${formatPercent(sahie.insured_percentage || insuranceCov.county_insured_rate_pct)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">County Uninsured</div>
+                            <div class="data-grid-value">${formatNumber(sahie.uninsured_count)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">County Uninsured Rate</div>
+                            <div class="data-grid-value">${formatPercent(sahie.uninsured_percentage || insuranceCov.county_uninsured_rate_pct)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">County Name</div>
+                            <div class="data-grid-value">${sahie.county_name || insuranceCov.county_name || '-'}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Data Year</div>
+                            <div class="data-grid-value">${sahie.year || insuranceCov.data_year || '-'}</div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 1.5rem;">
+                        <div class="metric-bar">
+                            <div class="metric-bar-header">
+                                <span class="metric-bar-label">Insurance Coverage Rate</span>
+                                <span class="metric-bar-value">${formatPercent(sahie.insured_percentage || insuranceCov.county_insured_rate_pct)}</span>
+                            </div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill green" style="width: ${sahie.insured_percentage || insuranceCov.county_insured_rate_pct || 0}%"></div>
+                            </div>
+                        </div>
+                        <div class="metric-bar">
+                            <div class="metric-bar-header">
+                                <span class="metric-bar-label">Uninsured Rate</span>
+                                <span class="metric-bar-value">${formatPercent(sahie.uninsured_percentage || insuranceCov.county_uninsured_rate_pct)}</span>
+                            </div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar-fill ${getBarColor(sahie.uninsured_percentage || insuranceCov.county_uninsured_rate_pct || 0, true)}" style="width: ${Math.min((sahie.uninsured_percentage || insuranceCov.county_uninsured_rate_pct || 0) * 5, 100)}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Facility Access - Combined Census + Google Maps -->
+            <div class="data-section">
+                <div class="data-section-header" onclick="toggleSection(this)">
+                    <div class="data-section-title">
+                        <div class="data-section-icon teal">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 21h18"/>
+                                <path d="M9 8h1"/>
+                                <path d="M9 12h1"/>
+                                <path d="M9 16h1"/>
+                                <path d="M14 8h1"/>
+                                <path d="M14 12h1"/>
+                                <path d="M14 16h1"/>
+                                <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/>
+                            </svg>
+                        </div>
+                        Healthcare Facility Access
+                    </div>
+                    <span class="data-section-badge" style="background: linear-gradient(135deg, rgba(255,165,2,0.2), rgba(66,133,244,0.2)); color: #ffc107;">Census + Maps</span>
+                    <svg class="data-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </div>
+                <div class="data-section-body">
+                    <!-- Census ZBP Data -->
+                    <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-tertiary); margin-bottom: 0.5rem;">📋 Census Data (ZBP)</div>
+                    <div class="data-grid" style="margin-bottom: 1.25rem;">
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Healthcare Facilities in ZIP</div>
+                            <div class="data-grid-value">${formatNumber(facilityAccess.healthcare_facilities_count || zbp.totals?.healthcare_facilities)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Census Access Level</div>
+                            <div class="data-grid-value">${formatLabel(facilityAccess.healthcare_facility_access || zbp.access_levels?.healthcare_facility_access)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Pharmacies in ZIP</div>
+                            <div class="data-grid-value">${formatNumber(facilityAccess.pharmacies_count || zbp.totals?.pharmacies)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Census Pharmacy Access</div>
+                            <div class="data-grid-value">${formatLabel(facilityAccess.pharmacy_access || zbp.access_levels?.pharmacy_access)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Grocery Stores</div>
+                            <div class="data-grid-value">${formatNumber(facilityAccess.grocery_stores_count || zbp.totals?.grocery_stores)}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Food Access Level</div>
+                            <div class="data-grid-value">${formatLabel(facilityAccess.food_store_access || zbp.access_levels?.food_access)}</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Google Maps Proximity Data -->
+                    <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: #4285f4; margin-bottom: 0.5rem;">📍 Google Maps Proximity (Real-Time)</div>
+                    ${geoData && !geoLoading ? `
+                    <div class="data-grid">
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Pharmacies within 10mi</div>
+                            <div class="data-grid-value" style="color: #4285f4;">${geoData.pharmacies?.length || 0} found</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Nearest Pharmacy</div>
+                            <div class="data-grid-value" style="color: #4285f4;">${geoData.pharmacies?.[0]?.distance_text || 'N/A'}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Hospitals within 10mi</div>
+                            <div class="data-grid-value" style="color: #4285f4;">${geoData.hospitals?.length || 0} found</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Nearest Hospital</div>
+                            <div class="data-grid-value" style="color: #4285f4;">${geoData.hospitals?.[0]?.distance_text || 'N/A'}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Grocery Stores within 10mi</div>
+                            <div class="data-grid-value" style="color: ${(geoData.grocery_stores?.length || 0) >= 3 ? '#2ed573' : (geoData.grocery_stores?.length || 0) >= 1 ? '#ffa502' : '#ff4757'};">${geoData.grocery_stores?.length || 0} found</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Nearest Grocery</div>
+                            <div class="data-grid-value" style="color: #4285f4;">${geoData.grocery_stores?.[0]?.distance_text || (geoData.nearest_grocery?.distance_text || 'N/A')}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Pharmacy Travel Time</div>
+                            <div class="data-grid-value" style="color: #4285f4;">${geoData.pharmacies?.[0]?.duration_text || 'N/A'}</div>
+                        </div>
+                        <div class="data-grid-item">
+                            <div class="data-grid-label">Google Access Score</div>
+                            <div class="data-grid-value" style="color: ${geoData.access_score >= 70 ? '#2ed573' : geoData.access_score >= 40 ? '#ffa502' : '#ff4757'};">${Math.round(geoData.access_score || 0)}/100</div>
+                        </div>
+                    </div>
+                    ${(geoData.grocery_stores?.length || 0) === 0 ? `
+                    <div style="margin-top: 0.75rem; padding: 0.6rem; background: rgba(255,71,87,0.15); border-left: 3px solid #ff4757; border-radius: 0 6px 6px 0; font-size: 0.8rem; color: #ff6b7a;">
+                        🍎 <strong>FOOD DESERT DETECTED:</strong> No grocery stores found within 10-mile radius
+                    </div>
+                    ` : (geoData.grocery_stores?.length || 0) < 3 ? `
+                    <div style="margin-top: 0.75rem; padding: 0.6rem; background: rgba(255,165,2,0.15); border-left: 3px solid #ffa502; border-radius: 0 6px 6px 0; font-size: 0.8rem; color: #ffbe4d;">
+                        🍎 <strong>Limited Food Access:</strong> Only ${geoData.grocery_stores?.length} grocery store(s) within 10 miles
+                    </div>
+                    ` : ''}
+                    ` : geoLoading ? `
+                    <div style="display: flex; align-items: center; gap: 8px; color: #4285f4; font-size: 0.85rem;">
+                        <div class="geo-loading-spinner" style="width: 16px; height: 16px;"></div>
+                        Loading proximity data...
+                    </div>
+                    ` : `
+                    <div style="color: var(--text-tertiary); font-size: 0.85rem;">Proximity data unavailable</div>
+                    `}
+                </div>
+            </div>
+            
+            <!-- Predicted Adherence -->
+            <div class="data-section">
+                <div class="data-section-header" onclick="toggleSection(this)">
+                    <div class="data-section-title">
+                        <div class="data-section-icon blue">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            </svg>
+                        </div>
+                        Medication Adherence Prediction
+                    </div>
+                    <svg class="data-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </div>
+                <div class="data-section-body">
+                    <div style="text-align: center; padding: 1rem;">
+                        <div style="font-size: 3rem; font-weight: 700; margin-bottom: 0.5rem; background: linear-gradient(135deg, ${parseFloat(adherenceScore) >= 70 ? '#2ed573, #7bed9f' : parseFloat(adherenceScore) >= 50 ? '#ffa502, #ffbe4d' : '#ff4757, #ff6b7a'}); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">${adherenceScore}%</div>
+                        <div style="font-size: 0.85rem; color: var(--text-secondary);">Predicted Adherence Score</div>
+                        <div style="margin-top: 1rem;">
+                            <span class="badge badge-${adherence.adherence_risk || 'medium'}" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;">${formatLabel(adherence.adherence_risk || 'medium')} Risk</span>
+                        </div>
+                    </div>
+                    <div class="metric-bar" style="margin-top: 1rem;">
+                        <div class="metric-bar-track" style="height: 12px;">
+                            <div class="metric-bar-fill ${getBarColor(parseFloat(adherenceScore))}" style="width: ${adherenceScore}%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Business Tab -->
+        <div class="tab-content" id="tab-business">
+            ${renderBusinessTab(zbp, zipCode, analytics)}
+        </div>
+        
+        <!-- Raw Data Tab -->
+        <div class="tab-content" id="tab-raw">
+            <div class="data-section">
+                <div class="data-section-header" onclick="toggleSection(this)">
+                    <div class="data-section-title">
+                        <div class="data-section-icon purple">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="16 18 22 12 16 6"/>
+                                <polyline points="8 6 2 12 8 18"/>
+                            </svg>
+                        </div>
+                        Complete API Response (JSON)
+                    </div>
+                    <svg class="data-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </div>
+                <div class="data-section-body">
+                    <pre style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.75rem; line-height: 1.5; color: #a8dadc; max-height: 500px; overflow-y: auto;">${JSON.stringify(result, null, 2)}</pre>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('resultsContent').innerHTML = html;
+    
+    // Setup tab switching
+    document.querySelectorAll('.results-tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+            document.querySelectorAll('.results-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            this.classList.add('active');
+            document.getElementById('tab-' + this.dataset.tab).classList.add('active');
+        });
+    });
+}
+
+// Render Business tab combining BOTH ZBP Census data AND Google Maps data
+function renderBusinessTab(zbp, zipCode, analytics) {
+    // Check if ZBP data has actual facility counts
+    const hasZbpData = zbp.facilities && (
+        zbp.facilities.ambulatory_health_services?.establishments > 0 ||
+        zbp.facilities.pharmacies?.establishments > 0 ||
+        zbp.facilities.grocery_stores?.establishments > 0
+    );
+    
+    // Check if Google Maps data is available
+    const hasGoogleMapsData = geoData && !geoLoading;
+    
+    // Google Maps facility counts
+    const pharmacyCount = hasGoogleMapsData ? (geoData.pharmacies?.length || 0) : 0;
+    const hospitalCount = hasGoogleMapsData ? (geoData.hospitals?.length || 0) : 0;
+    const clinicCount = hasGoogleMapsData ? (geoData.clinics?.length || 0) : 0;
+    const totalHealthcare = pharmacyCount + hospitalCount + clinicCount;
+    
+    // Calculate combined access levels
+    const gmPharmacyAccess = pharmacyCount >= 5 ? 'high' : pharmacyCount >= 2 ? 'moderate' : pharmacyCount >= 1 ? 'limited' : 'none';
+    const gmHealthcareAccess = totalHealthcare >= 10 ? 'high' : totalHealthcare >= 5 ? 'moderate' : totalHealthcare >= 1 ? 'limited' : 'none';
+    const zbpPharmacyAccess = zbp.access_levels?.pharmacy_access || 'unknown';
+    const zbpHealthcareAccess = zbp.access_levels?.healthcare_facility_access || 'unknown';
+    
+    // Combined access score (average of both sources when available)
+    let combinedAccessScore = 0;
+    let accessSources = 0;
+    if (hasGoogleMapsData && geoData.access_score) {
+        combinedAccessScore += geoData.access_score;
+        accessSources++;
+    }
+    if (hasZbpData) {
+        // Convert ZBP access levels to score
+        const zbpScore = (zbpPharmacyAccess === 'high' ? 80 : zbpPharmacyAccess === 'moderate' ? 60 : zbpPharmacyAccess === 'limited' ? 40 : 20) +
+                        (zbpHealthcareAccess === 'high' ? 80 : zbpHealthcareAccess === 'moderate' ? 60 : zbpHealthcareAccess === 'limited' ? 40 : 20);
+        combinedAccessScore += zbpScore / 2;
+        accessSources++;
+    }
+    const finalAccessScore = accessSources > 0 ? Math.round(combinedAccessScore / accessSources) : 0;
+    
+    // ZBP Census Business Data Section
+    const zbpSection = `
+        <div class="data-section">
+            <div class="data-section-header" onclick="toggleSection(this)">
+                <div class="data-section-title">
+                    <div class="data-section-icon orange">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                        </svg>
+                    </div>
+                    Census Business Data (ZBP)
+                </div>
+                <span class="data-section-badge ${hasZbpData ? '' : 'badge-warning'}">${hasZbpData ? 'Available' : 'No Data'}</span>
+                <svg class="data-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </div>
+            <div class="data-section-body">
+                ${!hasZbpData ? `
+                <div style="background: rgba(255, 193, 7, 0.1); border: 1px solid rgba(255, 193, 7, 0.3); border-radius: 8px; padding: 0.75rem; margin-bottom: 1rem; font-size: 0.85rem; color: #ffc107;">
+                    <strong>⚠️ No Census Data:</strong> ZBP business data is not available for ZIP ${zipCode}. This may be a rural area or data is suppressed for privacy.
+                </div>
+                ` : ''}
+                <div class="data-grid">
+                    <div class="data-grid-item">
+                        <div class="data-grid-label">Ambulatory Health Services</div>
+                        <div class="data-grid-value">${hasZbpData ? formatNumber(zbp.facilities?.ambulatory_health_services?.establishments) + ' facilities' : 'N/A'}</div>
+                    </div>
+                    <div class="data-grid-item">
+                        <div class="data-grid-label">Pharmacies & Drug Stores</div>
+                        <div class="data-grid-value">${hasZbpData ? (zbp.facilities?.pharmacies?.establishments ?? 0) + ' facilities' : 'N/A'}</div>
+                    </div>
+                    <div class="data-grid-item">
+                        <div class="data-grid-label">Grocery Stores</div>
+                        <div class="data-grid-value">${hasZbpData ? formatNumber(zbp.facilities?.grocery_stores?.establishments) + ' stores' : 'N/A'}</div>
+                    </div>
+                    <div class="data-grid-item">
+                        <div class="data-grid-label">Data Year</div>
+                        <div class="data-grid-value">${zbp.year || 'N/A'}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Google Maps Proximity Data Section
+    const googleMapsSection = `
+        <div class="data-section">
+            <div class="data-section-header" onclick="toggleSection(this)">
+                <div class="data-section-title">
+                    <div class="data-section-icon" style="background: rgba(66, 133, 244, 0.15);">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4285f4" stroke-width="2">
+                            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+                            <circle cx="12" cy="9" r="2.5"/>
+                        </svg>
+                    </div>
+                    Google Maps Proximity Data
+                </div>
+                <span class="data-section-badge" style="background: rgba(66, 133, 244, 0.15); color: #4285f4;">
+                    ${hasGoogleMapsData ? 'Live Data' : geoLoading ? 'Loading...' : 'Unavailable'}
+                </span>
+                <svg class="data-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </div>
+            <div class="data-section-body">
+                ${geoLoading ? `
+                <div style="display: flex; align-items: center; gap: 12px; color: #4285f4;">
+                    <div class="geo-loading-spinner" style="width: 20px; height: 20px;"></div>
+                    <span>Scanning nearby facilities...</span>
+                </div>
+                ` : !hasGoogleMapsData ? `
+                <div style="background: rgba(255, 193, 7, 0.1); border: 1px solid rgba(255, 193, 7, 0.3); border-radius: 8px; padding: 0.75rem; font-size: 0.85rem; color: #ffc107;">
+                    <strong>⚠️ No Google Maps Data:</strong> Unable to retrieve nearby facility data. Check network connection.
+                </div>
+                ` : `
+                <div style="background: rgba(66, 133, 244, 0.1); border: 1px solid rgba(66, 133, 244, 0.2); border-radius: 8px; padding: 0.75rem; margin-bottom: 1rem; font-size: 0.85rem; color: #4285f4;">
+                    <strong>📍 Real-Time Data:</strong> Live facility counts within 10-mile radius of ZIP ${zipCode}. See <strong>Nearby Facilities</strong> tab for details.
+                </div>
+                <div class="data-grid">
+                    <div class="data-grid-item">
+                        <div class="data-grid-label">Pharmacies Nearby</div>
+                        <div class="data-grid-value">${pharmacyCount} found</div>
+                    </div>
+                    <div class="data-grid-item">
+                        <div class="data-grid-label">Hospitals & ERs</div>
+                        <div class="data-grid-value">${hospitalCount} found</div>
+                    </div>
+                    <div class="data-grid-item">
+                        <div class="data-grid-label">Clinics & Urgent Care</div>
+                        <div class="data-grid-value">${clinicCount} found</div>
+                    </div>
+                    <div class="data-grid-item">
+                        <div class="data-grid-label">Grocery Stores</div>
+                        <div class="data-grid-value" style="color: ${(geoData.grocery_stores?.length || 0) >= 3 ? '#2ed573' : (geoData.grocery_stores?.length || 0) >= 1 ? '#ffa502' : '#ff4757'};">${geoData.grocery_stores?.length || 0} found</div>
+                    </div>
+                    <div class="data-grid-item">
+                        <div class="data-grid-label">Total Healthcare Facilities</div>
+                        <div class="data-grid-value">${totalHealthcare} facilities</div>
+                    </div>
+                    ${geoData.pharmacies && geoData.pharmacies[0] ? `
+                    <div class="data-grid-item">
+                        <div class="data-grid-label">Nearest Pharmacy</div>
+                        <div class="data-grid-value">${geoData.pharmacies[0].distance_text || 'N/A'}</div>
+                    </div>
+                    ` : ''}
+                    ${geoData.hospitals && geoData.hospitals[0] ? `
+                    <div class="data-grid-item">
+                        <div class="data-grid-label">Nearest Hospital</div>
+                        <div class="data-grid-value">${geoData.hospitals[0].distance_text || 'N/A'}</div>
+                    </div>
+                    ` : ''}
+                    ${geoData.grocery_stores && geoData.grocery_stores[0] ? `
+                    <div class="data-grid-item">
+                        <div class="data-grid-label">Nearest Grocery</div>
+                        <div class="data-grid-value">${geoData.grocery_stores[0].distance_text || 'N/A'}</div>
+                    </div>
+                    ` : ''}
+                    ${geoData.pharmacies && geoData.pharmacies[0]?.duration_text ? `
+                    <div class="data-grid-item">
+                        <div class="data-grid-label">Pharmacy Travel Time</div>
+                        <div class="data-grid-value">${geoData.pharmacies[0].duration_text}</div>
+                    </div>
+                    ` : ''}
+                    ${geoData.grocery_stores && geoData.grocery_stores[0]?.duration_text ? `
+                    <div class="data-grid-item">
+                        <div class="data-grid-label">Grocery Travel Time</div>
+                        <div class="data-grid-value">${geoData.grocery_stores[0].duration_text}</div>
+                    </div>
+                    ` : ''}
+                </div>
+                ${(geoData.grocery_stores?.length || 0) === 0 ? `
+                <div style="margin-top: 1rem; padding: 0.75rem; background: rgba(255,71,87,0.15); border-left: 3px solid #ff4757; border-radius: 0 8px 8px 0;">
+                    <div style="font-weight: 600; color: #ff6b7a; margin-bottom: 0.25rem;">🍎 Food Desert Alert</div>
+                    <div style="font-size: 0.85rem; color: rgba(255,255,255,0.8);">No grocery stores found within 10-mile radius. This significantly impacts chronic disease management and medication adherence.</div>
+                </div>
+                ` : ''}
+                `}
+            </div>
+        </div>
+    `;
+    
+    // Combined Access Analysis Section
+    const accessSection = `
+        <div class="data-section">
+            <div class="data-section-header" onclick="toggleSection(this)">
+                <div class="data-section-title">
+                    <div class="data-section-icon green">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                            <polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                    </div>
+                    Combined Access Analysis
+                </div>
+                <span class="data-section-badge" style="background: rgba(52, 199, 89, 0.15); color: #34c759;">
+                    ${hasZbpData && hasGoogleMapsData ? 'Dual Source' : hasZbpData ? 'Census Only' : hasGoogleMapsData ? 'Maps Only' : 'No Data'}
+                </span>
+                <svg class="data-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </div>
+            <div class="data-section-body">
+                <div class="kv-table">
+                    <div class="kv-row">
+                        <span class="kv-key">Census Healthcare Access</span>
+                        <span class="kv-value">
+                            ${hasZbpData ? `<span class="badge badge-${zbpHealthcareAccess === 'high' ? 'low' : zbpHealthcareAccess === 'moderate' ? 'medium' : 'high'}">${formatLabel(zbpHealthcareAccess)}</span>` : '<span class="badge badge-medium">N/A</span>'}
+                        </span>
+                    </div>
+                    <div class="kv-row">
+                        <span class="kv-key">Google Maps Healthcare Access</span>
+                        <span class="kv-value">
+                            ${hasGoogleMapsData ? `<span class="badge badge-${gmHealthcareAccess === 'high' ? 'low' : gmHealthcareAccess === 'moderate' ? 'medium' : 'high'}">${formatLabel(gmHealthcareAccess)}</span>` : '<span class="badge badge-medium">N/A</span>'}
+                        </span>
+                    </div>
+                    <div class="kv-row">
+                        <span class="kv-key">Census Pharmacy Access</span>
+                        <span class="kv-value">
+                            ${hasZbpData ? `<span class="badge badge-${zbpPharmacyAccess === 'high' ? 'low' : zbpPharmacyAccess === 'moderate' ? 'medium' : 'high'}">${formatLabel(zbpPharmacyAccess)}</span>` : '<span class="badge badge-medium">N/A</span>'}
+                        </span>
+                    </div>
+                    <div class="kv-row">
+                        <span class="kv-key">Google Maps Pharmacy Access</span>
+                        <span class="kv-value">
+                            ${hasGoogleMapsData ? `<span class="badge badge-${gmPharmacyAccess === 'high' ? 'low' : gmPharmacyAccess === 'moderate' ? 'medium' : 'high'}">${formatLabel(gmPharmacyAccess)}</span>` : '<span class="badge badge-medium">N/A</span>'}
+                        </span>
+                    </div>
+                    <div class="kv-row">
+                        <span class="kv-key">Food Access (Census)</span>
+                        <span class="kv-value">
+                            ${hasZbpData ? `<span class="badge badge-${zbp.access_levels?.food_access === 'adequate' || zbp.access_levels?.food_access === 'high' ? 'low' : 'medium'}">${formatLabel(zbp.access_levels?.food_access)}</span>` : '<span class="badge badge-medium">N/A</span>'}
+                        </span>
+                    </div>
+                    <div class="kv-row">
+                        <span class="kv-key">Food Access (Google Maps)</span>
+                        <span class="kv-value">
+                            ${hasGoogleMapsData ? `<span class="badge badge-${(geoData.grocery_stores?.length || 0) >= 5 ? 'low' : (geoData.grocery_stores?.length || 0) >= 2 ? 'medium' : 'high'}">${(geoData.grocery_stores?.length || 0) >= 5 ? 'Good' : (geoData.grocery_stores?.length || 0) >= 2 ? 'Limited' : (geoData.grocery_stores?.length || 0) === 0 ? 'Food Desert' : 'Very Limited'}</span>` : '<span class="badge badge-medium">N/A</span>'}
+                        </span>
+                    </div>
+                    <div class="kv-row" style="border-top: 1px solid var(--border-color); padding-top: 0.75rem; margin-top: 0.5rem;">
+                        <span class="kv-key" style="font-weight: 600;">Combined Access Score</span>
+                        <span class="kv-value">
+                            <span class="badge badge-${finalAccessScore >= 70 ? 'low' : finalAccessScore >= 40 ? 'medium' : 'high'}" style="font-size: 1rem; padding: 0.4rem 0.8rem;">
+                                ${finalAccessScore}/100
+                            </span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Utilization section (always from analytics)
+    const utilizationSection = `
+        <div class="data-section">
+            <div class="data-section-header" onclick="toggleSection(this)">
+                <div class="data-section-title">
+                    <div class="data-section-icon purple">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                            <line x1="12" y1="22.08" x2="12" y2="12"/>
+                        </svg>
+                    </div>
+                    Utilization Predictions
+                </div>
+                <span class="data-section-badge">Insurance Analytics</span>
+                <svg class="data-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </div>
+            <div class="data-section-body">
+                <div class="kv-table">
+                    ${analytics.utilization_likelihood ? `
+                    <div class="kv-row">
+                        <span class="kv-key">Emergency Room Visits</span>
+                        <span class="kv-value"><span class="badge badge-${analytics.utilization_likelihood.emergency_room_visits?.likelihood === 'high' || analytics.utilization_likelihood.emergency_room_visits?.likelihood === 'very_high' ? 'high' : analytics.utilization_likelihood.emergency_room_visits?.likelihood === 'moderate' ? 'medium' : 'low'}">${formatLabel(analytics.utilization_likelihood.emergency_room_visits?.likelihood)}</span></span>
+                    </div>
+                    <div class="kv-row">
+                        <span class="kv-key">Preventive Care Visits</span>
+                        <span class="kv-value"><span class="badge badge-${analytics.utilization_likelihood.preventive_care_visits?.likelihood === 'high' ? 'low' : 'medium'}">${formatLabel(analytics.utilization_likelihood.preventive_care_visits?.likelihood)}</span></span>
+                    </div>
+                    <div class="kv-row">
+                        <span class="kv-key">Specialist Referrals</span>
+                        <span class="kv-value"><span class="badge badge-medium">${formatLabel(analytics.utilization_likelihood.specialist_referrals?.likelihood)}</span></span>
+                    </div>
+                    ` : '<div style="color: var(--text-tertiary);">No utilization data available</div>'}
+                </div>
+            </div>
+        </div>
+    `;
+    
+    return zbpSection + googleMapsSection + accessSection + utilizationSection;
+}
+
+function renderLiveIntelligenceTab(data) {
+    // Debug logging
+    console.log('[Live Intelligence] Rendering tab with data:', data);
+    console.log('[Live Intelligence] Data keys:', data ? Object.keys(data) : 'null');
+    
+    if (!data || Object.keys(data).length === 0) {
+        console.log('[Live Intelligence] No data - showing empty state');
+        return `
+            <div class="data-section">
+                <div class="data-section-body">
+                    <div style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+                        No live intelligence data available.
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    const sourcesByCategory = data.sources_by_category || {};
+    
+    // Helper to render citations for a category
+    const renderCitations = (sources) => {
+        if (!sources || sources.length === 0) {
+            return '<p style="color: var(--text-tertiary); font-style: italic; padding: 1rem;">No citations available</p>';
+        }
+        return `
+            <div style="background: var(--bg-tertiary); border-radius: 0.5rem; padding: 1rem; margin-top: 1rem;">
+                <h5 style="margin: 0 0 0.75rem 0; font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">📚 Citations</h5>
+                <div style="max-height: 200px; overflow-y: auto;">
+                    ${sources.map((s, i) => {
+                        const url = s.url || s.uri || '';
+                        const title = s.title || 'Unknown Source';
+                        return `
+                            <div style="padding: 0.5rem; margin-bottom: 0.5rem; background: var(--bg-secondary); border-radius: 0.25rem; border-left: 2px solid var(--primary);">
+                                <div style="font-weight: 500; font-size: 0.85rem; margin-bottom: 0.25rem;">${i + 1}. ${title}</div>
+                                ${url ? `<a href="${url}" target="_blank" rel="noopener noreferrer" style="font-size: 0.75rem; color: var(--primary); text-decoration: none; word-break: break-all;">${url}</a>` : ''}
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        `;
+    };
+
+    // Drug Supply Risk Tab Content
+    const drugSupplyContent = `
+        <div style="padding: 1rem;">
+            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+                <div style="font-size: 2rem;">💊</div>
+                <div>
+                    <h4 style="margin: 0; color: #ff6b7a;">Drug Supply Risk Analysis</h4>
+                    <div style="font-size: 0.85rem; color: var(--text-secondary);">FDA shortages, recalls, price changes, safety alerts</div>
+                </div>
+                <div style="margin-left: auto; padding: 0.5rem 1rem; background: ${(data.risk_modifiers?.drug_supply_risk || 0) > 0.05 ? 'rgba(255,71,87,0.2)' : 'rgba(46,213,115,0.2)'}; border-radius: 0.5rem;">
+                    <span style="font-weight: 700; color: ${(data.risk_modifiers?.drug_supply_risk || 0) > 0.05 ? '#ff6b7a' : '#7bed9f'};">
+                        ${(data.risk_modifiers?.drug_supply_risk || 0) > 0 ? '+' : ''}${((data.risk_modifiers?.drug_supply_risk || 0) * 100).toFixed(1)}% Risk
+                    </span>
+                </div>
+            </div>
+            
+            <!-- AI Analysis Report -->
+            <div style="margin-bottom: 1.5rem;">
+                <h5 style="margin: 0 0 0.75rem 0; font-size: 0.9rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">🤖 AI Analysis Report</h5>
+                <div style="padding: 1rem; background: var(--bg-secondary); border-radius: 0.5rem; border-left: 4px solid #ff6b7a; max-height: 300px; overflow-y: auto;">
+                    <div style="font-size: 0.9rem; line-height: 1.7; color: var(--text-secondary); white-space: pre-wrap;">${data.raw_analysis?.drug_supply || 'No detailed analysis available.'}</div>
+                </div>
+            </div>
+            
+            <div style="margin-bottom: 1rem;">
+                <h5 style="margin: 0 0 0.75rem 0; font-size: 0.9rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">📋 Identified Alerts</h5>
+                ${(data.drug_alerts && data.drug_alerts.length > 0) 
+                    ? data.drug_alerts.map(alert => `
+                        <div style="padding: 1rem; margin-bottom: 0.75rem; background: rgba(255,71,87,0.08); border-radius: 0.5rem; border-left: 4px solid ${alert.severity === 'high' ? '#ff4757' : alert.severity === 'medium' ? '#ffa502' : '#2ed573'};">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                                <strong style="font-size: 1rem; color: ${alert.severity === 'high' ? '#ff6b7a' : alert.severity === 'medium' ? '#ffb84d' : '#7bed9f'};">${alert.medication || 'Unknown Drug'}</strong>
+                                <span class="badge badge-${alert.severity === 'high' ? 'high' : alert.severity === 'medium' ? 'medium' : 'low'}" style="text-transform: uppercase;">${alert.alert_type || 'Alert'}</span>
+                            </div>
+                            <div style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;">${alert.details || 'No details available'}</div>
+                            ${alert.source_url ? `<a href="${alert.source_url}" target="_blank" rel="noopener" style="display: inline-block; margin-top: 0.5rem; font-size: 0.8rem; color: var(--primary);">View Source →</a>` : ''}
+                        </div>
+                    `).join('') 
+                    : '<div style="padding: 2rem; text-align: center; color: var(--text-tertiary); background: var(--bg-secondary); border-radius: 0.5rem;"><p>✅ No drug supply issues detected</p><p style="font-size: 0.85rem;">All medications appear to have stable supply chains</p></div>'
+                }
+            </div>
+            
+            ${renderCitations(sourcesByCategory.drug_supply)}
+        </div>
+    `;
+
+    // Outbreak Risk Tab Content
+    const outbreakContent = `
+        <div style="padding: 1rem;">
+            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+                <div style="font-size: 2rem;">🦠</div>
+                <div>
+                    <h4 style="margin: 0; color: #ffa502;">Outbreak Risk Analysis</h4>
+                    <div style="font-size: 0.85rem; color: var(--text-secondary);">CDC data, local outbreaks, public health advisories</div>
+                </div>
+                <div style="margin-left: auto; padding: 0.5rem 1rem; background: ${(data.risk_modifiers?.outbreak_risk || 0) > 0.05 ? 'rgba(255,165,2,0.2)' : 'rgba(46,213,115,0.2)'}; border-radius: 0.5rem;">
+                    <span style="font-weight: 700; color: ${(data.risk_modifiers?.outbreak_risk || 0) > 0.05 ? '#ffa502' : '#7bed9f'};">
+                        ${(data.risk_modifiers?.outbreak_risk || 0) > 0 ? '+' : ''}${((data.risk_modifiers?.outbreak_risk || 0) * 100).toFixed(1)}% Risk
+                    </span>
+                </div>
+            </div>
+            
+            <!-- AI Analysis Report -->
+            <div style="margin-bottom: 1.5rem;">
+                <h5 style="margin: 0 0 0.75rem 0; font-size: 0.9rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">🤖 AI Analysis Report</h5>
+                <div style="padding: 1rem; background: var(--bg-secondary); border-radius: 0.5rem; border-left: 4px solid #ffa502; max-height: 300px; overflow-y: auto;">
+                    <div style="font-size: 0.9rem; line-height: 1.7; color: var(--text-secondary); white-space: pre-wrap;">${data.raw_analysis?.outbreak || 'No detailed analysis available.'}</div>
+                </div>
+            </div>
+            
+            <div style="margin-bottom: 1rem;">
+                <h5 style="margin: 0 0 0.75rem 0; font-size: 0.9rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">📋 Identified Outbreaks</h5>
+                ${(data.disease_outbreaks && data.disease_outbreaks.length > 0) 
+                    ? data.disease_outbreaks.map(outbreak => `
+                        <div style="padding: 1rem; margin-bottom: 0.75rem; background: rgba(255,165,2,0.08); border-radius: 0.5rem; border-left: 4px solid ${outbreak.severity === 'high' ? '#ff4757' : outbreak.severity === 'medium' ? '#ffa502' : '#2ed573'};">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                                <strong style="font-size: 1rem;">${outbreak.disease || 'Unknown Disease'}</strong>
+                                <span class="badge badge-${outbreak.severity || 'medium'}" style="text-transform: uppercase;">${outbreak.severity || 'Unknown'}</span>
+                            </div>
+                            <div style="font-size: 0.85rem; color: var(--primary); margin-bottom: 0.5rem;">📍 ${outbreak.location || 'Region'}</div>
+                            <div style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;">${outbreak.details || 'No details available'}</div>
+                            ${outbreak.source_url ? `<a href="${outbreak.source_url}" target="_blank" rel="noopener" style="display: inline-block; margin-top: 0.5rem; font-size: 0.8rem; color: var(--primary);">View Source →</a>` : ''}
+                        </div>
+                    `).join('') 
+                    : '<div style="padding: 2rem; text-align: center; color: var(--text-tertiary); background: var(--bg-secondary); border-radius: 0.5rem;"><p>✅ No significant outbreaks detected</p><p style="font-size: 0.85rem;">Disease activity in your region appears normal</p></div>'
+                }
+            </div>
+            
+            ${renderCitations(sourcesByCategory.outbreak)}
+        </div>
+    `;
+
+    // Environmental Risk Tab Content  
+    const environmentalContent = `
+        <div style="padding: 1rem;">
+            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+                <div style="font-size: 2rem;">🌍</div>
+                <div>
+                    <h4 style="margin: 0; color: #3742fa;">Environmental Risk Analysis</h4>
+                    <div style="font-size: 0.85rem; color: var(--text-secondary);">Air quality, weather advisories, local healthcare news</div>
+                </div>
+                <div style="margin-left: auto; padding: 0.5rem 1rem; background: ${(data.risk_modifiers?.environmental_risk || 0) > 0.05 ? 'rgba(55,66,250,0.2)' : 'rgba(46,213,115,0.2)'}; border-radius: 0.5rem;">
+                    <span style="font-weight: 700; color: ${(data.risk_modifiers?.environmental_risk || 0) > 0.05 ? '#5f6cfa' : '#7bed9f'};">
+                        ${(data.risk_modifiers?.environmental_risk || 0) > 0 ? '+' : ''}${((data.risk_modifiers?.environmental_risk || 0) * 100).toFixed(1)}% Risk
+                    </span>
+                </div>
+            </div>
+            
+            <!-- AI Analysis Report -->
+            <div style="margin-bottom: 1.5rem;">
+                <h5 style="margin: 0 0 0.75rem 0; font-size: 0.9rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">🤖 AI Analysis Report</h5>
+                <div style="padding: 1rem; background: var(--bg-secondary); border-radius: 0.5rem; border-left: 4px solid #3742fa; max-height: 300px; overflow-y: auto;">
+                    <div style="font-size: 0.9rem; line-height: 1.7; color: var(--text-secondary); white-space: pre-wrap;">${data.raw_analysis?.environmental || 'No detailed analysis available.'}</div>
+                </div>
+            </div>
+            
+            <div style="margin-bottom: 1rem;">
+                <h5 style="margin: 0 0 0.75rem 0; font-size: 0.9rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">📋 Environmental Factors</h5>
+                ${(data.environmental_factors && data.environmental_factors.length > 0) 
+                    ? data.environmental_factors.map(factor => `
+                        <div style="padding: 1rem; margin-bottom: 0.75rem; background: rgba(55,66,250,0.08); border-radius: 0.5rem; border-left: 4px solid #3742fa;">
+                            <strong style="font-size: 1rem; display: block; margin-bottom: 0.5rem;">${factor.factor || 'Unknown Factor'}</strong>
+                            <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.25rem;"><strong>Status:</strong> ${factor.current_status || 'Unknown'}</div>
+                            <div style="font-size: 0.9rem; color: var(--text-secondary);"><strong>Health Impact:</strong> ${factor.health_impact || 'Unknown'}</div>
+                            ${factor.source_url ? `<a href="${factor.source_url}" target="_blank" rel="noopener" style="display: inline-block; margin-top: 0.5rem; font-size: 0.8rem; color: var(--primary);">View Source →</a>` : ''}
+                        </div>
+                    `).join('') 
+                    : '<div style="padding: 1.5rem; text-align: center; color: var(--text-tertiary); background: var(--bg-secondary); border-radius: 0.5rem;"><p>✅ No environmental concerns detected</p></div>'
+                }
+            </div>
+            
+            <div style="margin-bottom: 1rem;">
+                <h5 style="margin: 0 0 0.75rem 0; font-size: 0.9rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">📰 Local Healthcare News</h5>
+                ${(data.local_healthcare_news && data.local_healthcare_news.length > 0) 
+                    ? data.local_healthcare_news.map(news => `
+                        <div style="padding: 1rem; margin-bottom: 0.75rem; background: var(--bg-secondary); border-radius: 0.5rem; border-left: 4px solid ${news.impact === 'positive' ? '#2ed573' : news.impact === 'negative' ? '#ff4757' : '#747d8c'};">
+                            <strong style="font-size: 1rem; display: block; margin-bottom: 0.5rem;">📰 ${news.headline || 'News'}</strong>
+                            <div style="font-size: 0.9rem; color: var(--text-secondary);">${news.details || 'No details'}</div>
+                            ${news.source_url ? `<a href="${news.source_url}" target="_blank" rel="noopener" style="display: inline-block; margin-top: 0.5rem; font-size: 0.8rem; color: var(--primary);">View Source →</a>` : ''}
+                        </div>
+                    `).join('') 
+                    : '<div style="padding: 1.5rem; text-align: center; color: var(--text-tertiary); background: var(--bg-secondary); border-radius: 0.5rem;"><p>No local healthcare news found</p></div>'
+                }
+            </div>
+            
+            ${renderCitations(sourcesByCategory.environmental)}
+        </div>
+    `;
+
+    // Assistance Programs Tab Content
+    const assistanceContent = `
+        <div style="padding: 1rem;">
+            <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+                <div style="font-size: 2rem;">💰</div>
+                <div>
+                    <h4 style="margin: 0; color: #7bed9f;">Assistance Programs</h4>
+                    <div style="font-size: 0.85rem; color: var(--text-secondary);">Patient assistance, copay cards, discount programs</div>
+                </div>
+                <div style="margin-left: auto; padding: 0.5rem 1rem; background: ${(data.risk_modifiers?.assistance_available || 0) < 0 ? 'rgba(46,213,115,0.2)' : 'rgba(255,255,255,0.1)'}; border-radius: 0.5rem;">
+                    <span style="font-weight: 700; color: ${(data.risk_modifiers?.assistance_available || 0) < 0 ? '#7bed9f' : 'var(--text-secondary)'};">
+                        ${((data.risk_modifiers?.assistance_available || 0) * 100).toFixed(1)}% Impact
+                    </span>
+                </div>
+            </div>
+            
+            <!-- AI Analysis Report -->
+            <div style="margin-bottom: 1.5rem;">
+                <h5 style="margin: 0 0 0.75rem 0; font-size: 0.9rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">🤖 AI Analysis Report</h5>
+                <div style="padding: 1rem; background: var(--bg-secondary); border-radius: 0.5rem; border-left: 4px solid #7bed9f; max-height: 300px; overflow-y: auto;">
+                    <div style="font-size: 0.9rem; line-height: 1.7; color: var(--text-secondary); white-space: pre-wrap;">${data.raw_analysis?.assistance || 'No detailed analysis available.'}</div>
+                </div>
+            </div>
+            
+            <div style="margin-bottom: 1rem;">
+                <h5 style="margin: 0 0 0.75rem 0; font-size: 0.9rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">📋 Available Programs</h5>
+                ${(data.assistance_programs && data.assistance_programs.length > 0) 
+                    ? data.assistance_programs.map(prog => `
+                        <div style="padding: 1rem; margin-bottom: 0.75rem; background: rgba(46,213,115,0.08); border-radius: 0.5rem; border-left: 4px solid #2ed573;">
+                            <strong style="font-size: 1rem; color: #7bed9f; display: block; margin-bottom: 0.5rem;">${prog.program_name || 'Unknown Program'}</strong>
+                            ${prog.medication ? `<div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.25rem;"><strong>Medications:</strong> ${prog.medication}</div>` : ''}
+                            <div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.25rem;"><strong>Benefit:</strong> ${prog.benefit || 'See program details'}</div>
+                            ${prog.eligibility ? `<div style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 0.25rem;"><strong>Eligibility:</strong> ${prog.eligibility}</div>` : ''}
+                            ${prog.how_to_apply ? `<div style="font-size: 0.9rem; color: var(--text-secondary);"><strong>How to Apply:</strong> ${prog.how_to_apply}</div>` : ''}
+                            ${prog.source_url ? `<a href="${prog.source_url}" target="_blank" rel="noopener" style="display: inline-block; margin-top: 0.5rem; font-size: 0.8rem; color: var(--primary);">Learn More →</a>` : ''}
+                        </div>
+                    `).join('') 
+                    : '<div style="padding: 2rem; text-align: center; color: var(--text-tertiary); background: var(--bg-secondary); border-radius: 0.5rem;"><p>No assistance programs found</p><p style="font-size: 0.85rem;">Try searching NeedyMeds.org or RxAssist.org directly</p></div>'
+                }
+            </div>
+            
+            ${renderCitations(sourcesByCategory.assistance)}
+        </div>
+    `;
+
+    // Urgent alerts section
+    const urgentAlertsHtml = (data.urgent_alerts && data.urgent_alerts.length > 0)
+        ? `<div style="padding: 1rem; margin-bottom: 1rem; background: rgba(255,71,87,0.15); border-radius: 0.5rem; border: 2px solid #ff4757;">
+            <div style="font-weight: 700; color: #ff6b7a; margin-bottom: 0.5rem;">⚠️ URGENT ALERTS</div>
+            <ul style="margin: 0; padding-left: 1.25rem;">
+                ${data.urgent_alerts.map(alert => `<li style="margin-bottom: 0.25rem;">${alert}</li>`).join('')}
+            </ul>
+        </div>`
+        : '';
+
+    // Generate unique ID for this instance
+    const tabId = 'live-intel-' + Math.random().toString(36).substr(2, 9);
+
+    return `
+        <div class="data-section">
+            <div class="data-section-header">
+                <div class="data-section-title">
+                    <div class="data-section-icon purple" style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="2" y1="12" x2="22" y2="12"></line>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                        </svg>
+                    </div>
+                    Live Intelligence
+                </div>
+                <span class="data-section-badge" style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6;">4 AI Web Searches</span>
+            </div>
+            <div class="data-section-body" style="padding: 0;">
+                ${urgentAlertsHtml ? `<div style="padding: 1rem;">${urgentAlertsHtml}</div>` : ''}
+                
+                <!-- Summary -->
+                <div style="padding: 1rem; background: var(--bg-secondary); border-bottom: 1px solid var(--border);">
+                    <div style="font-size: 0.95rem; line-height: 1.6; color: var(--text-secondary);">
+                        ${data.summary || 'Live intelligence gathered from multiple sources.'}
+                    </div>
+                    <div style="font-size: 0.75rem; color: var(--text-tertiary); margin-top: 0.5rem;">
+                        Generated: ${data.timestamp ? new Date(data.timestamp).toLocaleString() : 'N/A'}
+                    </div>
+                </div>
+                
+                <!-- Tab Navigation -->
+                <div style="display: flex; border-bottom: 2px solid var(--border); background: var(--bg-tertiary);">
+                    <button class="intel-tab active" data-tab="${tabId}-drug" onclick="switchIntelTab(this, '${tabId}')" style="flex: 1; padding: 0.75rem; border: none; background: none; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: #ff6b7a; border-bottom: 2px solid #ff6b7a; margin-bottom: -2px; transition: all 0.2s;">
+                        💊 Drug Supply
+                    </button>
+                    <button class="intel-tab" data-tab="${tabId}-outbreak" onclick="switchIntelTab(this, '${tabId}')" style="flex: 1; padding: 0.75rem; border: none; background: none; cursor: pointer; font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s;">
+                        🦠 Outbreaks
+                    </button>
+                    <button class="intel-tab" data-tab="${tabId}-environmental" onclick="switchIntelTab(this, '${tabId}')" style="flex: 1; padding: 0.75rem; border: none; background: none; cursor: pointer; font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s;">
+                        🌍 Environment
+                    </button>
+                    <button class="intel-tab" data-tab="${tabId}-assistance" onclick="switchIntelTab(this, '${tabId}')" style="flex: 1; padding: 0.75rem; border: none; background: none; cursor: pointer; font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s;">
+                        💰 Assistance
+                    </button>
+                </div>
+                
+                <!-- Tab Content -->
+                <div class="intel-tab-content" id="${tabId}-drug" style="display: block;">
+                    ${drugSupplyContent}
+                </div>
+                <div class="intel-tab-content" id="${tabId}-outbreak" style="display: none;">
+                    ${outbreakContent}
+                </div>
+                <div class="intel-tab-content" id="${tabId}-environmental" style="display: none;">
+                    ${environmentalContent}
+                </div>
+                <div class="intel-tab-content" id="${tabId}-assistance" style="display: none;">
+                    ${assistanceContent}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// Tab switching function for Live Intelligence
+function switchIntelTab(button, tabPrefix) {
+    const parent = button.closest('.data-section');
+    
+    // Update button states
+    parent.querySelectorAll('.intel-tab').forEach(btn => {
+        btn.classList.remove('active');
+        btn.style.fontWeight = '500';
+        btn.style.color = 'var(--text-secondary)';
+        btn.style.borderBottomColor = 'transparent';
+    });
+    
+    button.classList.add('active');
+    button.style.fontWeight = '600';
+    button.style.borderBottomColor = button.style.color;
+    
+    // Get tab colors
+    const tabName = button.dataset.tab.replace(tabPrefix + '-', '');
+    const colors = {
+        'drug': '#ff6b7a',
+        'outbreak': '#ffa502',
+        'environmental': '#3742fa',
+        'assistance': '#7bed9f'
+    };
+    button.style.color = colors[tabName] || 'var(--primary)';
+    button.style.borderBottomColor = colors[tabName] || 'var(--primary)';
+    
+    // Show/hide content
+    parent.querySelectorAll('.intel-tab-content').forEach(content => {
+        content.style.display = 'none';
+    });
+    
+    const targetId = button.dataset.tab;
+    const targetContent = document.getElementById(targetId);
+    if (targetContent) {
+        targetContent.style.display = 'block';
+    }
+}
+
+function renderNearbyFacilitiesTab(zipCode) {
+    if (geoLoading) {
+        return `
+            <div class="geo-loading">
+                <div class="geo-loading-spinner"></div>
+                <p>Scanning nearby healthcare facilities...</p>
+            </div>
+        `;
+    }
+    
+    if (geoError || !geoData) {
+        return `
+            <div class="geo-error">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity: 0.4; margin-bottom: 1rem;">
+                    <circle cx="12" cy="10" r="3"/>
+                    <path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 6.9 8 11.7z"/>
+                </svg>
+                <p>Facility proximity data is currently unavailable.</p>
+                <p style="font-size: 0.8rem; margin-top: 0.5rem;">Visit the <a href="/command-center" style="color: #00ff88;">Command Center</a> for full geospatial analysis.</p>
+            </div>
+        `;
+    }
+    
+    const g = geoData;
+    const accessLevel = g.access_level || 'unknown';
+    const accessScore = g.access_score || 0;
+    const scoreColor = accessScore >= 70 ? '#2ed573' : accessScore >= 40 ? '#ffa502' : '#ff4757';
+    
+    return `
+        <!-- Access Score Display -->
+        <div class="access-score-display" style="--score: ${accessScore}; --score-color: ${scoreColor};">
+            <div class="access-score-circle">
+                <span class="access-score-value" style="color: ${scoreColor};">${Math.round(accessScore)}</span>
+            </div>
+            <div class="access-score-info">
+                <h4>Healthcare Access Score</h4>
+                <p><span style="color: ${scoreColor}; font-weight: 600; text-transform: capitalize;">${accessLevel}</span> access to healthcare facilities within 10-mile radius</p>
+            </div>
+        </div>
+        
+        <!-- Access Barriers -->
+        ${g.barriers && g.barriers.length > 0 ? `
+        <div class="data-section" style="margin-bottom: 1.5rem;">
+            <div class="data-section-header" onclick="toggleSection(this)">
+                <div class="data-section-title">
+                    <div class="data-section-icon" style="background: rgba(255, 71, 87, 0.15); color: #ff4757;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                            <line x1="12" y1="9" x2="12" y2="13"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                    </div>
+                    Identified Access Barriers
+                </div>
+                <span class="data-section-badge" style="background: rgba(255, 71, 87, 0.15); color: #ff6b7a;">${g.barriers.length} issues</span>
+            </div>
+            <div class="data-section-body">
+                <div class="barriers-list">
+                    ${g.barriers.map(b => `
+                        <div class="barrier-item">
+                            <svg class="barrier-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <line x1="12" y1="8" x2="12" y2="12"/>
+                                <line x1="12" y1="16" x2="12.01" y2="16"/>
+                            </svg>
+                            <span>${b}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        </div>
+        ` : ''}
+        
+        <!-- Pharmacies -->
+        <div class="data-section" style="margin-bottom: 1.5rem;">
+            <div class="data-section-header" onclick="toggleSection(this)">
+                <div class="data-section-title">
+                    <div class="data-section-icon" style="background: rgba(0, 255, 136, 0.15); color: #00ff88;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                        </svg>
+                    </div>
+                    Nearby Pharmacies
+                </div>
+                <span class="data-section-badge" style="background: rgba(0, 255, 136, 0.15); color: #00ff88;">${g.pharmacies?.length || 0} found</span>
+            </div>
+            <div class="data-section-body">
+                ${g.pharmacies && g.pharmacies.length > 0 ? g.pharmacies.slice(0, 5).map(p => `
+                    <div class="facility-card">
+                        <div class="facility-icon pharmacy">💊</div>
+                        <div class="facility-details">
+                            <div class="facility-name">${p.name}</div>
+                            <div class="facility-address">${p.address}</div>
+                        </div>
+                        <div class="facility-meta">
+                            <div class="facility-distance">${p.distance_text || '--'}</div>
+                            <div class="facility-time">${p.duration_text || ''}</div>
+                            ${p.is_open !== null ? `<div class="facility-status ${p.is_open ? 'open' : 'closed'}"><span class="facility-status-dot"></span>${p.is_open ? 'Open' : 'Closed'}</div>` : ''}
+                        </div>
+                    </div>
+                `).join('') : '<p style="color: var(--text-tertiary);">No pharmacies found within search radius</p>'}
+            </div>
+        </div>
+        
+        <!-- Hospitals -->
+        <div class="data-section" style="margin-bottom: 1.5rem;">
+            <div class="data-section-header" onclick="toggleSection(this)">
+                <div class="data-section-title">
+                    <div class="data-section-icon" style="background: rgba(255, 107, 107, 0.15); color: #ff6b6b;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 21h18"/>
+                            <path d="M5 21V7l8-4v18"/>
+                            <path d="M19 21V11l-6-4"/>
+                        </svg>
+                    </div>
+                    Nearby Hospitals
+                </div>
+                <span class="data-section-badge" style="background: rgba(255, 107, 107, 0.15); color: #ff6b6b;">${g.hospitals?.length || 0} found</span>
+            </div>
+            <div class="data-section-body">
+                ${g.hospitals && g.hospitals.length > 0 ? g.hospitals.slice(0, 5).map(h => `
+                    <div class="facility-card">
+                        <div class="facility-icon hospital">🏥</div>
+                        <div class="facility-details">
+                            <div class="facility-name">${h.name}</div>
+                            <div class="facility-address">${h.address}</div>
+                        </div>
+                        <div class="facility-meta">
+                            <div class="facility-distance">${h.distance_text || '--'}</div>
+                            <div class="facility-time">${h.duration_text || ''}</div>
+                            ${h.is_open !== null ? `<div class="facility-status ${h.is_open ? 'open' : 'closed'}"><span class="facility-status-dot"></span>${h.is_open ? 'Open' : 'Closed'}</div>` : ''}
+                        </div>
+                    </div>
+                `).join('') : '<p style="color: var(--text-tertiary);">No hospitals found within search radius</p>'}
+            </div>
+        </div>
+        
+        <!-- Urgent Care -->
+        <div class="data-section" style="margin-bottom: 1.5rem;">
+            <div class="data-section-header" onclick="toggleSection(this)">
+                <div class="data-section-title">
+                    <div class="data-section-icon" style="background: rgba(255, 165, 2, 0.15); color: #ffa502;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M12 6v6l4 2"/>
+                        </svg>
+                    </div>
+                    Urgent Care Centers
+                </div>
+                <span class="data-section-badge" style="background: rgba(255, 165, 2, 0.15); color: #ffa502;">${g.urgent_care?.length || 0} found</span>
+            </div>
+            <div class="data-section-body">
+                ${g.urgent_care && g.urgent_care.length > 0 ? g.urgent_care.slice(0, 5).map(u => `
+                    <div class="facility-card">
+                        <div class="facility-icon urgent">⚡</div>
+                        <div class="facility-details">
+                            <div class="facility-name">${u.name}</div>
+                            <div class="facility-address">${u.address}</div>
+                        </div>
+                        <div class="facility-meta">
+                            <div class="facility-distance">${u.distance_text || '--'}</div>
+                            <div class="facility-time">${u.duration_text || ''}</div>
+                            ${u.is_open !== null ? `<div class="facility-status ${u.is_open ? 'open' : 'closed'}"><span class="facility-status-dot"></span>${u.is_open ? 'Open' : 'Closed'}</div>` : ''}
+                        </div>
+                    </div>
+                `).join('') : '<p style="color: var(--text-tertiary);">No urgent care centers found within search radius</p>'}
+            </div>
+        </div>
+        
+        <!-- Link to Command Center -->
+        <div style="text-align: center; padding-top: 1rem;">
+            <a href="/command-center" class="mini-map-link">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="10" r="3"/>
+                    <path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 6.9 8 11.7z"/>
+                </svg>
+                View Full Map in Command Center
+            </a>
+        </div>
+    `;
+}
+
+function renderConsolidatedAnalysis(zipCode, riskLevel, riskScore, adherenceScore, sdoh, segment) {
+    // Combine Census + Google data into actionable insights
+    const g = geoData || {};
+    const hasGeoData = geoData && !geoError;
+    
+    // Determine key findings
+    const findings = [];
+    const recommendations = [];
+    
+    // Census-based findings
+    if (sdoh.poverty_rate > 20) {
+        findings.push({ type: 'warning', icon: '💰', text: `High poverty rate (${sdoh.poverty_rate?.toFixed(1)}%) indicates potential cost barriers to medication adherence` });
+        recommendations.push('Consider patient assistance programs and generic alternatives');
+    }
+    if (sdoh.uninsured_rate > 15) {
+        findings.push({ type: 'warning', icon: '🏥', text: `High uninsured rate (${sdoh.uninsured_rate?.toFixed(1)}%) in this area` });
+        recommendations.push('Connect patient with insurance enrollment assistance');
+    }
+    if (sdoh.healthcare_access === 'limited' || sdoh.healthcare_access === 'poor') {
+        findings.push({ type: 'critical', icon: '⚠️', text: 'Census data indicates limited healthcare infrastructure in area' });
+    }
+    
+    // Google geo-based findings
+    if (hasGeoData) {
+        if (g.access_score < 50) {
+            findings.push({ type: 'critical', icon: '📍', text: `Low healthcare access score (${Math.round(g.access_score)}/100) - significant barriers exist` });
+        } else if (g.access_score >= 80) {
+            findings.push({ type: 'positive', icon: '✅', text: `Good healthcare access score (${Math.round(g.access_score)}/100)` });
+        }
+        
+        if (g.nearest_pharmacy?.distance_meters > 8000) {
+            findings.push({ type: 'warning', icon: '💊', text: `Nearest pharmacy is ${g.nearest_pharmacy.distance_text} away - may affect refill adherence` });
+            recommendations.push('Consider mail-order pharmacy or 90-day supplies');
+        }
+        
+        // Food access findings from Google Maps
+        if (!g.grocery_stores || g.grocery_stores.length === 0) {
+            findings.push({ type: 'critical', icon: '🍎', text: 'FOOD DESERT: No grocery stores within 10-mile radius - severely impacts chronic disease management' });
+            recommendations.push('Connect with food assistance programs and community resources');
+            recommendations.push('Consider meal delivery services for chronic disease patients');
+        } else if (g.grocery_stores.length < 3) {
+            findings.push({ type: 'warning', icon: '🍎', text: `Limited food access: Only ${g.grocery_stores.length} grocery store(s) within 10 miles` });
+            recommendations.push('Assess nutritional barriers during care coordination');
+        } else if (g.nearest_grocery?.distance_meters > 8000) {
+            findings.push({ type: 'warning', icon: '🍎', text: `Nearest grocery store is ${g.nearest_grocery.distance_text} away - may affect healthy eating` });
+        }
+        
+        if (g.barriers && g.barriers.length > 0) {
+            g.barriers.forEach(b => {
+                if (!findings.some(f => f.text.includes(b))) {
+                    findings.push({ type: 'warning', icon: '🚧', text: b });
+                }
+            });
+        }
+        
+        if (g.pharmacies?.length < 3) {
+            recommendations.push('Limited pharmacy options - verify insurance network coverage');
+        }
+    }
+    
+    // Risk-based findings
+    if (riskLevel === 'critical' || riskLevel === 'high') {
+        findings.push({ type: 'critical', icon: '🎯', text: `${riskLevel.toUpperCase()} risk patient requires immediate intervention` });
+        recommendations.push('Prioritize outreach within 48 hours');
+    }
+    
+    if (parseFloat(adherenceScore) < 50) {
+        findings.push({ type: 'warning', icon: '💉', text: `Predicted adherence score of ${adherenceScore}% indicates high non-adherence risk` });
+        recommendations.push('Implement adherence monitoring program');
+    }
+    
+    // Calculate combined access index
+    const censusAccess = sdoh.healthcare_access === 'good' ? 80 : sdoh.healthcare_access === 'moderate' ? 60 : 40;
+    const geoAccess = hasGeoData ? g.access_score : null;
+    const combinedAccess = geoAccess !== null ? Math.round((censusAccess + geoAccess) / 2) : censusAccess;
+    const accessColor = combinedAccess >= 70 ? '#2ed573' : combinedAccess >= 50 ? '#ffa502' : '#ff4757';
+    
+    return `
+        <div class="data-section" style="margin-bottom: 1.5rem; border: 2px solid rgba(52, 152, 219, 0.3); background: linear-gradient(135deg, rgba(52, 152, 219, 0.08) 0%, rgba(155, 89, 182, 0.08) 100%);">
+            <div class="data-section-header" onclick="toggleSection(this)">
+                <div class="data-section-title">
+                    <div class="data-section-icon" style="background: linear-gradient(135deg, #3498db, #9b59b6); color: white;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                            <line x1="16" y1="13" x2="8" y2="13"/>
+                            <line x1="16" y1="17" x2="8" y2="17"/>
+                            <polyline points="10 9 9 9 8 9"/>
+                        </svg>
+                    </div>
+                    📊 Consolidated Analysis Report
+                </div>
+                <span class="data-section-badge" style="background: linear-gradient(135deg, #3498db, #9b59b6); color: white;">Census + Geo</span>
+                <svg class="data-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="6 9 12 15 18 9"/>
+                </svg>
+            </div>
+            <div class="data-section-body">
+                <!-- Combined Access Index -->
+                <div style="display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1.5rem; padding: 1rem; background: rgba(0,0,0,0.2); border-radius: 12px;">
+                    <div style="text-align: center; min-width: 80px;">
+                        <div style="font-size: 2.5rem; font-weight: 700; color: ${accessColor}; line-height: 1;">${combinedAccess}</div>
+                        <div style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-tertiary); margin-top: 0.25rem;">Combined Index</div>
+                    </div>
+                    <div style="flex: 1;">
+                        <div style="font-size: 0.8rem; font-weight: 600; margin-bottom: 0.5rem;">Healthcare Accessibility Index</div>
+                        <div style="display: flex; gap: 1rem; font-size: 0.75rem; color: var(--text-secondary);">
+                            <span>📋 Census Data: ${censusAccess}/100</span>
+                            ${hasGeoData ? `<span>📍 Proximity Data: ${Math.round(geoAccess)}/100</span>` : '<span style="color: var(--text-tertiary);">📍 Proximity: N/A</span>'}
+                        </div>
+                        <div style="height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; margin-top: 0.75rem; overflow: hidden;">
+                            <div style="height: 100%; width: ${combinedAccess}%; background: linear-gradient(90deg, ${accessColor}, ${accessColor}aa); border-radius: 3px;"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Key Findings -->
+                ${findings.length > 0 ? `
+                <div style="margin-bottom: 1.5rem;">
+                    <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.15em; color: var(--text-tertiary); margin-bottom: 0.75rem;">Key Findings</div>
+                    ${findings.map(f => `
+                        <div style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem; margin-bottom: 0.5rem; background: rgba(${f.type === 'critical' ? '255,71,87' : f.type === 'warning' ? '255,165,2' : '46,213,115'},0.1); border-left: 3px solid ${f.type === 'critical' ? '#ff4757' : f.type === 'warning' ? '#ffa502' : '#2ed573'}; border-radius: 0 8px 8px 0;">
+                            <span style="font-size: 1rem;">${f.icon}</span>
+                            <span style="font-size: 0.85rem; color: rgba(255,255,255,0.9);">${f.text}</span>
+                        </div>
+                    `).join('')}
+                </div>
+                ` : ''}
+                
+                <!-- Recommendations -->
+                ${recommendations.length > 0 ? `
+                <div>
+                    <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.15em; color: var(--text-tertiary); margin-bottom: 0.75rem;">Recommended Actions</div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                        ${recommendations.map(r => `
+                            <span style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.75rem; background: rgba(52,152,219,0.15); border-radius: 20px; font-size: 0.8rem; color: #5dade2;">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                ${r}
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : ''}
+                
+                <!-- Data Sources -->
+                <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.1); display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                    <span style="font-size: 0.65rem; padding: 0.2rem 0.5rem; background: rgba(52,152,219,0.2); color: #3498db; border-radius: 4px;">SAHIE</span>
+                    <span style="font-size: 0.65rem; padding: 0.2rem 0.5rem; background: rgba(46,213,115,0.2); color: #2ed573; border-radius: 4px;">SAIPE</span>
+                    <span style="font-size: 0.65rem; padding: 0.2rem 0.5rem; background: rgba(155,89,182,0.2); color: #9b59b6; border-radius: 4px;">CRE</span>
+                    <span style="font-size: 0.65rem; padding: 0.2rem 0.5rem; background: rgba(255,165,2,0.2); color: #ffa502; border-radius: 4px;">ZBP</span>
+                    ${hasGeoData ? '<span style="font-size: 0.65rem; padding: 0.2rem 0.5rem; background: rgba(0,255,136,0.2); color: #00ff88; border-radius: 4px;">Google Maps</span>' : ''}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function toggleSection(header) {
+    header.parentElement.classList.toggle('collapsed');
+}
+</script>
+{% endblock %}

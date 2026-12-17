@@ -1,0 +1,378 @@
+{% extends "base.html" %}
+
+{% block title %}Batch Upload - ProGen Health Adherence{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    {% include "partials/sidebar.html" %}
+    
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">Batch Upload</h1>
+            <p class="page-subtitle">Upload CSV files for bulk patient risk assessment</p>
+        </div>
+        
+        <!-- Upload Form -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <div class="card-header">
+                <h3 class="card-title">Upload CSV File</h3>
+            </div>
+            <form method="POST" action="{{ url_for('upload_csv') }}" enctype="multipart/form-data">
+                <div class="file-upload" id="dropZone">
+                    <input type="file" name="file" id="fileInput" accept=".csv">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-tertiary); margin-bottom: 1rem;">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                    <p style="margin-bottom: 0.5rem;">Drag and drop your CSV file here</p>
+                    <p style="color: var(--text-tertiary); font-size: 0.875rem;">or click to browse</p>
+                    <p id="fileName" style="color: var(--accent-blue); margin-top: 1rem; display: none;"></p>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 1rem;">
+                    Upload and Process
+                </button>
+            </form>
+            
+            <div style="margin-top: 1.5rem; padding: 1rem; background: var(--bg-panel); border-radius: 8px;">
+                <h4 style="margin-bottom: 0.5rem;">Expected CSV Format</h4>
+                <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 0.5rem;">
+                    Your CSV should include the following columns:
+                </p>
+                <code style="display: block; padding: 0.75rem; background: var(--bg-body); border-radius: 4px; font-size: 0.75rem; overflow-x: auto;">
+                    external_id, first_name, last_name, zip_code, age, gender, chronic_conditions, current_medications, insurance_type
+                </code>
+                <p style="color: var(--text-tertiary); font-size: 0.75rem; margin-top: 0.5rem;">
+                    Only zip_code is required. Multiple conditions/medications should be comma-separated within quotes.
+                </p>
+            </div>
+            
+            <div style="margin-top: 1rem; padding: 1rem; background: rgba(52, 152, 219, 0.1); border-radius: 8px; border-left: 4px solid #3498db;">
+                <h4 style="margin-bottom: 0.5rem; color: #3498db;">📋 Two-Step Process</h4>
+                <p style="color: var(--text-secondary); font-size: 0.875rem; margin: 0;">
+                    <strong>Step 1:</strong> Upload your CSV here - patients will be imported quickly.<br>
+                    <strong>Step 2:</strong> Go to <a href="{{ url_for('patients') }}" style="color: #3498db;">All Patients</a> and use the <strong>Background Enrichment Queue</strong> to start risk analysis. The enrichment runs in the background - you can pause, stop, and resume anytime.
+                </p>
+            </div>
+        </div>
+        
+        <!-- Upload History -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Upload History</h3>
+            </div>
+            {% if uploads %}
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Filename</th>
+                                <th>Total Records</th>
+                                <th>Processed</th>
+                                <th>Failed</th>
+                                <th>Status</th>
+                                <th>Uploaded</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for upload in uploads %}
+                                <tr id="batch-row-{{ upload.id }}">
+                                    <td>{{ upload.filename }}</td>
+                                    <td>{{ upload.total_records }}</td>
+                                    <td>{{ upload.processed_records }}</td>
+                                    <td style="color: {% if upload.failed_records > 0 %}var(--accent-red){% else %}inherit{% endif %};">
+                                        {{ upload.failed_records }}
+                                    </td>
+                                    <td>
+                                        {% if upload.status == 'pending' %}
+                                            <span class="badge badge-info">Pending</span>
+                                        {% elif upload.status == 'processing' %}
+                                            <span class="badge badge-purple">Processing</span>
+                                        {% elif upload.status == 'completed' %}
+                                            <span class="badge badge-low">Completed</span>
+                                        {% elif upload.status == 'completed_with_errors' %}
+                                            <span class="badge badge-high">Completed with errors</span>
+                                        {% else %}
+                                            <span class="badge badge-critical">Failed</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="color: var(--text-secondary);">{{ upload.created_at[:16] if upload.created_at else '-' }}</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-danger" onclick="confirmDeleteBatch({{ upload.id }}, '{{ upload.filename }}', {{ upload.processed_records }})" title="Delete batch and all associated patients">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <polyline points="3 6 5 6 21 6"></polyline>
+                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                <line x1="10" y1="11" x2="10" y2="17"></line>
+                                                <line x1="14" y1="11" x2="14" y2="17"></line>
+                                            </svg>
+                                            Delete
+                                        </button>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                    <h3>No Uploads Yet</h3>
+                    <p>Upload a CSV file to get started with batch processing</p>
+                </div>
+            {% endif %}
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<style>
+    .btn-sm {
+        padding: 0.375rem 0.75rem;
+        font-size: 0.8125rem;
+    }
+    .btn-danger {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+        color: white;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+    .btn-danger:hover {
+        background: linear-gradient(135deg, #c82333, #bd2130);
+        transform: translateY(-1px);
+    }
+    
+    /* Confirmation Modal */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s ease;
+    }
+    .modal-overlay.active {
+        opacity: 1;
+        visibility: visible;
+    }
+    .modal-content {
+        background: var(--bg-card);
+        border-radius: 12px;
+        padding: 2rem;
+        max-width: 450px;
+        width: 90%;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        transform: scale(0.9);
+        transition: transform 0.3s ease;
+    }
+    .modal-overlay.active .modal-content {
+        transform: scale(1);
+    }
+    .modal-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: rgba(220, 53, 69, 0.15);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+    }
+    .modal-icon svg {
+        color: #dc3545;
+    }
+    .modal-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        text-align: center;
+        margin-bottom: 0.75rem;
+    }
+    .modal-message {
+        text-align: center;
+        color: var(--text-secondary);
+        margin-bottom: 1.5rem;
+        line-height: 1.6;
+    }
+    .modal-warning {
+        background: rgba(220, 53, 69, 0.1);
+        border: 1px solid rgba(220, 53, 69, 0.3);
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+        font-size: 0.875rem;
+        color: #dc3545;
+    }
+    .modal-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+    }
+    .modal-actions .btn {
+        min-width: 120px;
+    }
+    .btn-secondary {
+        background: var(--bg-panel);
+        color: var(--text-primary);
+        border: 1px solid var(--border-subtle);
+    }
+    .btn-secondary:hover {
+        background: var(--bg-body);
+    }
+</style>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-overlay" id="deleteModal">
+    <div class="modal-content">
+        <div class="modal-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                <line x1="10" y1="11" x2="10" y2="17"></line>
+                <line x1="14" y1="11" x2="14" y2="17"></line>
+            </svg>
+        </div>
+        <h3 class="modal-title">Delete Batch Upload</h3>
+        <p class="modal-message">
+            Are you sure you want to delete <strong id="deleteFileName"></strong>?
+        </p>
+        <div class="modal-warning" id="deleteWarning">
+            ⚠️ This will permanently delete <strong id="deletePatientCount">0</strong> patient records and all associated assessments.
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+            <button class="btn btn-danger" id="confirmDeleteBtn" onclick="deleteBatch()">
+                Delete Permanently
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const fileName = document.getElementById('fileName');
+
+let batchToDelete = null;
+
+dropZone.addEventListener('click', () => fileInput.click());
+
+dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+});
+
+dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('dragover');
+});
+
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        fileInput.files = files;
+        updateFileName(files[0].name);
+    }
+});
+
+fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) {
+        updateFileName(e.target.files[0].name);
+    }
+});
+
+function updateFileName(name) {
+    fileName.textContent = name;
+    fileName.style.display = 'block';
+}
+
+function confirmDeleteBatch(batchId, filename, patientCount) {
+    batchToDelete = batchId;
+    document.getElementById('deleteFileName').textContent = filename;
+    document.getElementById('deletePatientCount').textContent = patientCount;
+    
+    // Show/hide warning based on patient count
+    const warningEl = document.getElementById('deleteWarning');
+    if (patientCount > 0) {
+        warningEl.style.display = 'block';
+    } else {
+        warningEl.style.display = 'none';
+    }
+    
+    document.getElementById('deleteModal').classList.add('active');
+}
+
+function closeDeleteModal() {
+    document.getElementById('deleteModal').classList.remove('active');
+    batchToDelete = null;
+}
+
+async function deleteBatch() {
+    if (!batchToDelete) return;
+    
+    const btn = document.getElementById('confirmDeleteBtn');
+    btn.disabled = true;
+    btn.textContent = 'Deleting...';
+    
+    try {
+        const response = await fetch(`/api/batch/${batchToDelete}/delete`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (response.ok) {
+            const result = await response.json();
+            // Remove the row from the table
+            const row = document.getElementById(`batch-row-${batchToDelete}`);
+            if (row) {
+                row.style.transition = 'opacity 0.3s ease';
+                row.style.opacity = '0';
+                setTimeout(() => row.remove(), 300);
+            }
+            closeDeleteModal();
+            
+            // Show success message (optional)
+            alert(`Successfully deleted batch and ${result.deleted_patients} patient records.`);
+        } else {
+            const error = await response.json();
+            alert(`Error: ${error.detail || 'Failed to delete batch'}`);
+        }
+    } catch (err) {
+        alert(`Error: ${err.message}`);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Delete Permanently';
+    }
+}
+
+// Close modal on escape key
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        closeDeleteModal();
+    }
+});
+
+// Close modal on overlay click
+document.getElementById('deleteModal').addEventListener('click', (e) => {
+    if (e.target.id === 'deleteModal') {
+        closeDeleteModal();
+    }
+});
+</script>
+{% endblock %}

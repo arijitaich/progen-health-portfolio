@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - ProGen Health Adherence{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    {% include "partials/sidebar.html" %}
+    
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">Reports</h1>
+            <p class="page-subtitle">Generate and export population health reports</p>
+        </div>
+        
+        <div class="grid-2">
+            <!-- Report Types -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Generate Report</h3>
+                </div>
+                
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <form method="POST" action="{{ url_for('generate_report') }}">
+                        <input type="hidden" name="report_type" value="risk_summary">
+                        <button type="submit" class="btn btn-secondary" style="width: 100%; justify-content: space-between; padding: 1rem;">
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                </svg>
+                                <div style="text-align: left;">
+                                    <div style="font-weight: 500;">Risk Summary Report</div>
+                                    <div style="font-size: 0.75rem; color: var(--text-secondary);">Overview of population risk distribution</div>
+                                </div>
+                            </div>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18l6-6-6-6"/>
+                            </svg>
+                        </button>
+                    </form>
+                    
+                    <form method="POST" action="{{ url_for('generate_report') }}">
+                        <input type="hidden" name="report_type" value="segment_analysis">
+                        <button type="submit" class="btn btn-secondary" style="width: 100%; justify-content: space-between; padding: 1rem;">
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="3" width="7" height="7"/>
+                                    <rect x="14" y="3" width="7" height="7"/>
+                                    <rect x="14" y="14" width="7" height="7"/>
+                                    <rect x="3" y="14" width="7" height="7"/>
+                                </svg>
+                                <div style="text-align: left;">
+                                    <div style="font-weight: 500;">Segment Analysis</div>
+                                    <div style="font-size: 0.75rem; color: var(--text-secondary);">Breakdown by adherence segments</div>
+                                </div>
+                            </div>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18l6-6-6-6"/>
+                            </svg>
+                        </button>
+                    </form>
+                    
+                    <form method="POST" action="{{ url_for('generate_report') }}">
+                        <input type="hidden" name="report_type" value="geographic">
+                        <button type="submit" class="btn btn-secondary" style="width: 100%; justify-content: space-between; padding: 1rem;">
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="10" r="3"/>
+                                    <path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7z"/>
+                                </svg>
+                                <div style="text-align: left;">
+                                    <div style="font-weight: 500;">Geographic Report</div>
+                                    <div style="font-size: 0.75rem; color: var(--text-secondary);">Risk analysis by ZIP code</div>
+                                </div>
+                            </div>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18l6-6-6-6"/>
+                            </svg>
+                        </button>
+                    </form>
+                    
+                    <form method="POST" action="{{ url_for('generate_report') }}">
+                        <input type="hidden" name="report_type" value="intervention_effectiveness">
+                        <button type="submit" class="btn btn-secondary" style="width: 100%; justify-content: space-between; padding: 1rem;">
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                                </svg>
+                                <div style="text-align: left;">
+                                    <div style="font-weight: 500;">Intervention Effectiveness</div>
+                                    <div style="font-size: 0.75rem; color: var(--text-secondary);">Track improvement over time</div>
+                                </div>
+                            </div>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18l6-6-6-6"/>
+                            </svg>
+                        </button>
+                    </form>
+                    
+                    <form method="POST" action="{{ url_for('generate_report') }}">
+                        <input type="hidden" name="report_type" value="county_rollup">
+                        <button type="submit" class="btn btn-secondary" style="width: 100%; justify-content: space-between; padding: 1rem;">
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                                    <circle cx="12" cy="10" r="3"/>
+                                </svg>
+                                <div style="text-align: left;">
+                                    <div style="font-weight: 500;">County-Level Rollup</div>
+                                    <div style="font-size: 0.75rem; color: var(--text-secondary);">Aggregate by county with Census data</div>
+                                </div>
+                            </div>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 18l6-6-6-6"/>
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Export Data -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Export Data</h3>
+                </div>
+                
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <a href="{{ url_for('export_report', report_type='patients') }}" class="btn btn-secondary" style="width: 100%; justify-content: space-between; padding: 1rem;">
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                <circle cx="9" cy="7" r="4"/>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            </svg>
+                            <div style="text-align: left;">
+                                <div style="font-weight: 500;">Export All Patients</div>
+                                <div style="font-size: 0.75rem; color: var(--text-secondary);">Download as CSV</div>
+                            </div>
+                        </div>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                    </a>
+                    
+                    <a href="{{ url_for('export_report', report_type='assessments') }}" class="btn btn-secondary" style="width: 100%; justify-content: space-between; padding: 1rem;">
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                                <line x1="16" y1="13" x2="8" y2="13"/>
+                                <line x1="16" y1="17" x2="8" y2="17"/>
+                            </svg>
+                            <div style="text-align: left;">
+                                <div style="font-weight: 500;">Export All Assessments</div>
+                                <div style="font-size: 0.75rem; color: var(--text-secondary);">Download as CSV</div>
+                            </div>
+                        </div>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}

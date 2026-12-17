@@ -1,0 +1,142 @@
+{
+  "94103": {
+    "country": "United States",
+    "country abbreviation": "US",
+    "post code": "94103",
+    "places": [
+      {
+        "place name": "San Francisco",
+        "longitude": "-122.4147",
+        "latitude": "37.7725",
+        "state": "California",
+        "state abbreviation": "CA"
+      }
+    ]
+  },
+  "10001": {
+    "country": "United States",
+    "country abbreviation": "US",
+    "post code": "10001",
+    "places": [
+      {
+        "place name": "New York City",
+        "longitude": "-73.9967",
+        "latitude": "40.7484",
+        "state": "New York",
+        "state abbreviation": "NY"
+      }
+    ]
+  },
+  "90210": {
+    "country": "United States",
+    "country abbreviation": "US",
+    "post code": "90210",
+    "places": [
+      {
+        "place name": "Beverly Hills",
+        "longitude": "-118.4065",
+        "latitude": "34.0901",
+        "state": "California",
+        "state abbreviation": "CA"
+      }
+    ]
+  },
+  "60601": {
+    "country": "United States",
+    "country abbreviation": "US",
+    "post code": "60601",
+    "places": [
+      {
+        "place name": "Chicago",
+        "longitude": "-87.6181",
+        "latitude": "41.8858",
+        "state": "Illinois",
+        "state abbreviation": "IL"
+      }
+    ]
+  },
+  "02108": {
+    "country": "United States",
+    "country abbreviation": "US",
+    "post code": "02108",
+    "places": [
+      {
+        "place name": "Boston",
+        "longitude": "-71.0684",
+        "latitude": "42.3576",
+        "state": "Massachusetts",
+        "state abbreviation": "MA"
+      }
+    ]
+  },
+  "33101": {
+    "country": "United States",
+    "country abbreviation": "US",
+    "post code": "33101",
+    "places": [
+      {
+        "place name": "Miami",
+        "longitude": "-80.1978",
+        "latitude": "25.7791",
+        "state": "Florida",
+        "state abbreviation": "FL"
+      }
+    ]
+  },
+  "98101": {
+    "country": "United States",
+    "country abbreviation": "US",
+    "post code": "98101",
+    "places": [
+      {
+        "place name": "Seattle",
+        "longitude": "-122.3305",
+        "latitude": "47.6114",
+        "state": "Washington",
+        "state abbreviation": "WA"
+      }
+    ]
+  },
+  "75201": {
+    "country": "United States",
+    "country abbreviation": "US",
+    "post code": "75201",
+    "places": [
+      {
+        "place name": "Dallas",
+        "longitude": "-96.8044",
+        "latitude": "32.7904",
+        "state": "Texas",
+        "state abbreviation": "TX"
+      }
+    ]
+  },
+  "80202": {
+    "country": "United States",
+    "country abbreviation": "US",
+    "post code": "80202",
+    "places": [
+      {
+        "place name": "Denver",
+        "longitude": "-104.9946",
+        "latitude": "39.7491",
+        "state": "Colorado",
+        "state abbreviation": "CO"
+      }
+    ]
+  },
+  "30301": {
+    "country": "United States",
+    "country abbreviation": "US",
+    "post code": "30301",
+    "places": [
+      {
+        "place name": "Atlanta",
+        "longitude": "-84.474",
+        "latitude": "33.8444",
+        "state": "Georgia",
+        "state abbreviation": "GA"
+      }
+    ]
+  }
+}

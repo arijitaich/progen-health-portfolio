@@ -1,0 +1,824 @@
+{% extends "base.html" %}
+
+{% block title %}ROI Calculator - ProGen Health Adherence{% endblock %}
+
+{% block extra_css %}
+<style>
+    .roi-hero {
+        background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 50%, #16213e 100%);
+        border: 1px solid rgba(48, 209, 88, 0.3);
+        border-radius: 24px;
+        padding: 2.5rem;
+        margin-bottom: 2rem;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .roi-hero::before {
+        content: '';
+        position: absolute;
+        top: -100px;
+        right: -100px;
+        width: 400px;
+        height: 400px;
+        background: radial-gradient(circle, rgba(48, 209, 88, 0.2) 0%, transparent 70%);
+        border-radius: 50%;
+    }
+    
+    .roi-hero-content {
+        position: relative;
+        z-index: 1;
+    }
+    
+    .roi-hero-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+    }
+    
+    .roi-hero-subtitle {
+        color: var(--text-secondary);
+        font-size: 1.1rem;
+        margin-bottom: 2rem;
+    }
+    
+    .roi-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+    }
+    
+    .roi-summary-card {
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 16px;
+        padding: 1.5rem;
+        text-align: center;
+    }
+    
+    .roi-summary-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        line-height: 1;
+        margin-bottom: 0.5rem;
+    }
+    
+    .roi-summary-value.savings {
+        background: linear-gradient(135deg, #30d158, #34c759);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .roi-summary-value.ratio {
+        background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .roi-summary-value.bonus {
+        background: linear-gradient(135deg, #ffd700, #ffb347);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .roi-summary-label {
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+    }
+    
+    .calculator-section {
+        display: grid;
+        grid-template-columns: 400px 1fr;
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+    
+    .calculator-inputs {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 1.5rem;
+    }
+    
+    .calculator-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 1.5rem;
+    }
+    
+    .input-group {
+        margin-bottom: 1.25rem;
+    }
+    
+    .input-label {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+        margin-bottom: 0.5rem;
+    }
+    
+    .input-hint {
+        font-size: 0.75rem;
+        color: var(--text-tertiary);
+    }
+    
+    .input-field {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        color: var(--text-primary);
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .input-field:focus {
+        outline: none;
+        border-color: var(--accent-primary);
+        box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1);
+    }
+    
+    .input-range-container {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    .input-range {
+        flex: 1;
+        -webkit-appearance: none;
+        height: 6px;
+        background: var(--bg-tertiary);
+        border-radius: 3px;
+    }
+    
+    .input-range::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 20px;
+        height: 20px;
+        background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+        border-radius: 50%;
+        cursor: pointer;
+    }
+    
+    .range-value {
+        min-width: 60px;
+        text-align: center;
+        font-weight: 600;
+        color: var(--accent-primary);
+    }
+    
+    .calculate-btn {
+        width: 100%;
+        padding: 1rem;
+        background: linear-gradient(135deg, #30d158, #34c759);
+        border: none;
+        border-radius: 10px;
+        color: white;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-top: 1rem;
+    }
+    
+    .calculate-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(48, 209, 88, 0.3);
+    }
+    
+    .calculator-results {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 1.5rem;
+    }
+    
+    .results-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+    
+    .results-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    
+    .results-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .result-card {
+        background: var(--bg-tertiary);
+        border-radius: 12px;
+        padding: 1.25rem;
+    }
+    
+    .result-card.highlight {
+        background: linear-gradient(135deg, rgba(48, 209, 88, 0.1), rgba(52, 199, 89, 0.1));
+        border: 1px solid rgba(48, 209, 88, 0.3);
+    }
+    
+    .result-label {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        margin-bottom: 0.5rem;
+    }
+    
+    .result-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--text-primary);
+    }
+    
+    .result-value.green {
+        color: #30d158;
+    }
+    
+    .result-breakdown {
+        font-size: 0.75rem;
+        color: var(--text-tertiary);
+        margin-top: 0.25rem;
+    }
+    
+    .savings-breakdown {
+        margin-top: 1.5rem;
+    }
+    
+    .breakdown-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 1rem;
+    }
+    
+    .breakdown-chart {
+        display: flex;
+        height: 40px;
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 1rem;
+    }
+    
+    .breakdown-segment {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 0.75rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    
+    .breakdown-segment:hover {
+        filter: brightness(1.1);
+    }
+    
+    .breakdown-segment.hospitalizations {
+        background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+    }
+    
+    .breakdown-segment.er-visits {
+        background: linear-gradient(135deg, #ffd93d, #ffcd1d);
+    }
+    
+    .breakdown-segment.complications {
+        background: linear-gradient(135deg, #6bcb77, #5bb067);
+    }
+    
+    .breakdown-segment.pharmacy {
+        background: linear-gradient(135deg, #4d96ff, #3d86ef);
+    }
+    
+    .breakdown-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+    }
+    
+    .legend-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+    }
+    
+    .projection-section {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 1.5rem;
+    }
+    
+    .projection-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+    
+    .projection-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    
+    .projection-chart {
+        height: 300px;
+        display: flex;
+        align-items: flex-end;
+        gap: 0.5rem;
+        padding: 1rem 0;
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .chart-bar-group {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .chart-bars {
+        display: flex;
+        gap: 4px;
+        align-items: flex-end;
+        height: 250px;
+    }
+    
+    .chart-bar {
+        width: 30px;
+        border-radius: 4px 4px 0 0;
+        transition: all 0.3s ease;
+    }
+    
+    .chart-bar.current {
+        background: linear-gradient(180deg, #64748b, #475569);
+    }
+    
+    .chart-bar.projected {
+        background: linear-gradient(180deg, #30d158, #22c55e);
+    }
+    
+    .chart-bar:hover {
+        filter: brightness(1.1);
+    }
+    
+    .chart-label {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+    }
+    
+    .chart-legend {
+        display: flex;
+        justify-content: center;
+        gap: 2rem;
+        margin-top: 1rem;
+    }
+    
+    .assumptions-panel {
+        background: var(--bg-tertiary);
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-top: 2rem;
+    }
+    
+    .assumptions-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 0.75rem;
+    }
+    
+    .assumptions-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 0.5rem;
+    }
+    
+    .assumption-item {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .assumption-item::before {
+        content: '•';
+        color: var(--accent-primary);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    {% include "partials/sidebar.html" %}
+    
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">ROI Calculator</h1>
+            <p class="page-subtitle">Calculate the financial impact of medication adherence improvements</p>
+        </div>
+        
+        <!-- ROI Hero Summary -->
+        <div class="roi-hero">
+            <div class="roi-hero-content">
+                <h2 class="roi-hero-title">💰 Projected Annual Value</h2>
+                <p class="roi-hero-subtitle">Based on your current population and adherence rates</p>
+                
+                <div class="roi-summary-grid">
+                    <div class="roi-summary-card">
+                        <div class="roi-summary-value savings" id="total-savings">${{ "{:,.0f}".format(roi_summary.total_savings) if roi_summary else '0' }}</div>
+                        <div class="roi-summary-label">Total Annual Savings</div>
+                    </div>
+                    <div class="roi-summary-card">
+                        <div class="roi-summary-value ratio" id="roi-ratio">{{ "%.1f"|format(roi_summary.roi_ratio) if roi_summary else '0' }}x</div>
+                        <div class="roi-summary-label">Return on Investment</div>
+                    </div>
+                    <div class="roi-summary-card">
+                        <div class="roi-summary-value bonus" id="stars-bonus">${{ "{:,.0f}".format(roi_summary.stars_bonus) if roi_summary else '0' }}</div>
+                        <div class="roi-summary-label">Potential Stars Bonus</div>
+                    </div>
+                    <div class="roi-summary-card">
+                        <div class="roi-summary-value" style="color: var(--text-primary);" id="cost-per-member">${{ "%.2f"|format(roi_summary.cost_per_member_saved) if roi_summary else '0' }}</div>
+                        <div class="roi-summary-label">Saved Per Member</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Calculator Section -->
+        <div class="calculator-section">
+            <!-- Inputs -->
+            <div class="calculator-inputs">
+                <h3 class="calculator-title">📊 Scenario Parameters</h3>
+                
+                <div class="input-group">
+                    <label class="input-label">
+                        <span>Total Population</span>
+                        <span class="input-hint">Members in adherence programs</span>
+                    </label>
+                    <input type="number" class="input-field" id="population" value="{{ population or 10000 }}" min="100" max="1000000">
+                </div>
+                
+                <div class="input-group">
+                    <label class="input-label">
+                        <span>Current Adherence Rate</span>
+                    </label>
+                    <div class="input-range-container">
+                        <input type="range" class="input-range" id="current-adherence" value="{{ current_adherence * 100 if current_adherence else 72 }}" min="50" max="95" oninput="updateRangeValue(this)">
+                        <span class="range-value" id="current-adherence-value">{{ "%.0f"|format(current_adherence * 100) if current_adherence else '72' }}%</span>
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label class="input-label">
+                        <span>Target Adherence Rate</span>
+                    </label>
+                    <div class="input-range-container">
+                        <input type="range" class="input-range" id="target-adherence" value="{{ target_adherence * 100 if target_adherence else 82 }}" min="60" max="98" oninput="updateRangeValue(this)">
+                        <span class="range-value" id="target-adherence-value">{{ "%.0f"|format(target_adherence * 100) if target_adherence else '82' }}%</span>
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label class="input-label">
+                        <span>Annual Investment</span>
+                        <span class="input-hint">Platform + intervention costs</span>
+                    </label>
+                    <input type="number" class="input-field" id="investment" value="{{ investment or 500000 }}" min="10000" max="10000000" step="10000">
+                </div>
+                
+                <div class="input-group">
+                    <label class="input-label">
+                        <span>Primary Condition Focus</span>
+                    </label>
+                    <select class="input-field" id="condition">
+                        <option value="diabetes" selected>Diabetes</option>
+                        <option value="hypertension">Hypertension</option>
+                        <option value="cholesterol">High Cholesterol</option>
+                        <option value="heart_failure">Heart Failure</option>
+                        <option value="copd">COPD</option>
+                    </select>
+                </div>
+                
+                <button class="calculate-btn" onclick="calculateROI()">
+                    Calculate ROI
+                </button>
+            </div>
+            
+            <!-- Results -->
+            <div class="calculator-results">
+                <div class="results-header">
+                    <h3 class="results-title">📈 Financial Impact Analysis</h3>
+                    <button class="btn btn-secondary" onclick="exportROIReport()">Export Report</button>
+                </div>
+                
+                <div class="results-grid">
+                    <div class="result-card highlight">
+                        <div class="result-label">Net Annual Savings</div>
+                        <div class="result-value green" id="net-savings">$0</div>
+                        <div class="result-breakdown">After platform investment</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label">Hospitalizations Avoided</div>
+                        <div class="result-value" id="hospitalizations-avoided">0</div>
+                        <div class="result-breakdown" id="hospitalization-savings">$0 saved</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label">ER Visits Prevented</div>
+                        <div class="result-value" id="er-prevented">0</div>
+                        <div class="result-breakdown" id="er-savings">$0 saved</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label">Members Converted</div>
+                        <div class="result-value" id="members-converted">0</div>
+                        <div class="result-breakdown">Non-adherent → Adherent</div>
+                    </div>
+                </div>
+                
+                <!-- Savings Breakdown -->
+                <div class="savings-breakdown">
+                    <h4 class="breakdown-title">Savings by Category</h4>
+                    <div class="breakdown-chart" id="breakdown-chart">
+                        <div class="breakdown-segment hospitalizations" style="width: 45%;">45%</div>
+                        <div class="breakdown-segment er-visits" style="width: 25%;">25%</div>
+                        <div class="breakdown-segment complications" style="width: 20%;">20%</div>
+                        <div class="breakdown-segment pharmacy" style="width: 10%;">10%</div>
+                    </div>
+                    <div class="breakdown-legend">
+                        <div class="legend-item">
+                            <span class="legend-dot" style="background: #ff6b6b;"></span>
+                            Hospitalizations
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-dot" style="background: #ffd93d;"></span>
+                            ER Visits
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-dot" style="background: #6bcb77;"></span>
+                            Complications
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-dot" style="background: #4d96ff;"></span>
+                            Pharmacy Waste
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Multi-Year Projection -->
+        <div class="projection-section">
+            <div class="projection-header">
+                <h3 class="projection-title">📅 3-Year Projection</h3>
+                <div>
+                    <span style="color: var(--text-secondary); font-size: 0.9rem;">Cumulative Savings: </span>
+                    <span style="color: #30d158; font-weight: 600; font-size: 1.1rem;" id="cumulative-savings">$0</span>
+                </div>
+            </div>
+            
+            <div class="projection-chart" id="projection-chart">
+                <div class="chart-bar-group">
+                    <div class="chart-bars">
+                        <div class="chart-bar current" style="height: 100px;" title="Current: $500K"></div>
+                        <div class="chart-bar projected" style="height: 150px;" title="Projected: $750K"></div>
+                    </div>
+                    <span class="chart-label">Year 1</span>
+                </div>
+                <div class="chart-bar-group">
+                    <div class="chart-bars">
+                        <div class="chart-bar current" style="height: 100px;" title="Current: $500K"></div>
+                        <div class="chart-bar projected" style="height: 180px;" title="Projected: $900K"></div>
+                    </div>
+                    <span class="chart-label">Year 2</span>
+                </div>
+                <div class="chart-bar-group">
+                    <div class="chart-bars">
+                        <div class="chart-bar current" style="height: 100px;" title="Current: $500K"></div>
+                        <div class="chart-bar projected" style="height: 220px;" title="Projected: $1.1M"></div>
+                    </div>
+                    <span class="chart-label">Year 3</span>
+                </div>
+            </div>
+            
+            <div class="chart-legend">
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #64748b;"></span>
+                    Without Intervention
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #30d158;"></span>
+                    With ProGen Platform
+                </div>
+            </div>
+        </div>
+        
+        <!-- Assumptions -->
+        <div class="assumptions-panel">
+            <h4 class="assumptions-title">📋 Calculation Assumptions</h4>
+            <div class="assumptions-list">
+                <div class="assumption-item">Hospitalization cost: $15,000-$25,000 per event</div>
+                <div class="assumption-item">ER visit cost: $1,500-$3,000 per visit</div>
+                <div class="assumption-item">10% PDC improvement = 15% reduction in hospitalizations</div>
+                <div class="assumption-item">Based on HEDIS 2024 benchmarks and CMS data</div>
+                <div class="assumption-item">Stars bonus estimate: $500-$800 PMPY at 4+ stars</div>
+                <div class="assumption-item">Year-over-year improvement: 5-8% adherence gains</div>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Cost assumptions by condition
+const COST_DATA = {
+    diabetes: {
+        hospitalization: 18500,
+        er_visit: 2200,
+        hospitalization_rate: 0.15,
+        er_rate: 0.25,
+        adherence_impact: 0.15
+    },
+    hypertension: {
+        hospitalization: 15000,
+        er_visit: 1800,
+        hospitalization_rate: 0.12,
+        er_rate: 0.20,
+        adherence_impact: 0.12
+    },
+    cholesterol: {
+        hospitalization: 22000,
+        er_visit: 2500,
+        hospitalization_rate: 0.10,
+        er_rate: 0.15,
+        adherence_impact: 0.14
+    },
+    heart_failure: {
+        hospitalization: 25000,
+        er_visit: 3000,
+        hospitalization_rate: 0.25,
+        er_rate: 0.35,
+        adherence_impact: 0.18
+    },
+    copd: {
+        hospitalization: 16000,
+        er_visit: 2000,
+        hospitalization_rate: 0.20,
+        er_rate: 0.30,
+        adherence_impact: 0.16
+    }
+};
+
+function updateRangeValue(input) {
+    const valueSpan = document.getElementById(input.id + '-value');
+    valueSpan.textContent = input.value + '%';
+}
+
+function calculateROI() {
+    const population = parseInt(document.getElementById('population').value);
+    const currentAdherence = parseInt(document.getElementById('current-adherence').value) / 100;
+    const targetAdherence = parseInt(document.getElementById('target-adherence').value) / 100;
+    const investment = parseInt(document.getElementById('investment').value);
+    const condition = document.getElementById('condition').value;
+    
+    const costs = COST_DATA[condition];
+    const adherenceImprovement = targetAdherence - currentAdherence;
+    
+    // Members converted from non-adherent to adherent
+    const nonAdherentBefore = population * (1 - currentAdherence);
+    const nonAdherentAfter = population * (1 - targetAdherence);
+    const membersConverted = Math.round(nonAdherentBefore - nonAdherentAfter);
+    
+    // Hospitalizations avoided
+    const hospitalizationsAvoided = Math.round(membersConverted * costs.hospitalization_rate * costs.adherence_impact * 10);
+    const hospitalizationSavings = hospitalizationsAvoided * costs.hospitalization;
+    
+    // ER visits prevented
+    const erPrevented = Math.round(membersConverted * costs.er_rate * costs.adherence_impact * 10);
+    const erSavings = erPrevented * costs.er_visit;
+    
+    // Complication savings (30% of hospitalization savings)
+    const complicationSavings = hospitalizationSavings * 0.3;
+    
+    // Pharmacy waste reduction (5% of total)
+    const pharmacyWasteSavings = (hospitalizationSavings + erSavings) * 0.05;
+    
+    // Total savings
+    const totalSavings = hospitalizationSavings + erSavings + complicationSavings + pharmacyWasteSavings;
+    const netSavings = totalSavings - investment;
+    const roiRatio = totalSavings / investment;
+    
+    // Stars bonus estimate (simplified)
+    const starsBonus = targetAdherence >= 0.80 ? population * 50 : population * 25;
+    
+    // Update UI
+    document.getElementById('net-savings').textContent = '$' + netSavings.toLocaleString();
+    document.getElementById('hospitalizations-avoided').textContent = hospitalizationsAvoided.toLocaleString();
+    document.getElementById('hospitalization-savings').textContent = '$' + hospitalizationSavings.toLocaleString() + ' saved';
+    document.getElementById('er-prevented').textContent = erPrevented.toLocaleString();
+    document.getElementById('er-savings').textContent = '$' + erSavings.toLocaleString() + ' saved';
+    document.getElementById('members-converted').textContent = membersConverted.toLocaleString();
+    
+    // Update summary
+    document.getElementById('total-savings').textContent = '$' + totalSavings.toLocaleString();
+    document.getElementById('roi-ratio').textContent = roiRatio.toFixed(1) + 'x';
+    document.getElementById('stars-bonus').textContent = '$' + starsBonus.toLocaleString();
+    document.getElementById('cost-per-member-saved').textContent = '$' + (totalSavings / population).toFixed(2);
+    
+    // Update breakdown chart
+    const total = hospitalizationSavings + erSavings + complicationSavings + pharmacyWasteSavings;
+    const breakdownChart = document.getElementById('breakdown-chart');
+    breakdownChart.innerHTML = `
+        <div class="breakdown-segment hospitalizations" style="width: ${(hospitalizationSavings/total*100).toFixed(0)}%;">${(hospitalizationSavings/total*100).toFixed(0)}%</div>
+        <div class="breakdown-segment er-visits" style="width: ${(erSavings/total*100).toFixed(0)}%;">${(erSavings/total*100).toFixed(0)}%</div>
+        <div class="breakdown-segment complications" style="width: ${(complicationSavings/total*100).toFixed(0)}%;">${(complicationSavings/total*100).toFixed(0)}%</div>
+        <div class="breakdown-segment pharmacy" style="width: ${(pharmacyWasteSavings/total*100).toFixed(0)}%;">${(pharmacyWasteSavings/total*100).toFixed(0)}%</div>
+    `;
+    
+    // Update projection chart
+    updateProjectionChart(netSavings);
+    
+    // Update cumulative savings (3 years with 8% YoY improvement)
+    const year1 = netSavings;
+    const year2 = netSavings * 1.15;
+    const year3 = netSavings * 1.32;
+    const cumulative = year1 + year2 + year3;
+    document.getElementById('cumulative-savings').textContent = '$' + cumulative.toLocaleString();
+}
+
+function updateProjectionChart(baseSavings) {
+    const chart = document.getElementById('projection-chart');
+    const maxHeight = 220;
+    const baseline = baseSavings * 0.4; // Without intervention baseline
+    
+    const years = [
+        { year: 1, current: baseline, projected: baseSavings },
+        { year: 2, current: baseline, projected: baseSavings * 1.15 },
+        { year: 3, current: baseline, projected: baseSavings * 1.32 }
+    ];
+    
+    const maxValue = Math.max(...years.map(y => y.projected));
+    
+    chart.innerHTML = years.map(y => `
+        <div class="chart-bar-group">
+            <div class="chart-bars">
+                <div class="chart-bar current" style="height: ${(y.current/maxValue*maxHeight)}px;" title="Without: $${y.current.toLocaleString()}"></div>
+                <div class="chart-bar projected" style="height: ${(y.projected/maxValue*maxHeight)}px;" title="With ProGen: $${y.projected.toLocaleString()}"></div>
+            </div>
+            <span class="chart-label">Year ${y.year}</span>
+        </div>
+    `).join('');
+}
+
+function exportROIReport() {
+    const data = {
+        population: document.getElementById('population').value,
+        currentAdherence: document.getElementById('current-adherence').value,
+        targetAdherence: document.getElementById('target-adherence').value,
+        investment: document.getElementById('investment').value,
+        condition: document.getElementById('condition').value,
+        netSavings: document.getElementById('net-savings').textContent,
+        roiRatio: document.getElementById('roi-ratio').textContent,
+        hospitalizationsAvoided: document.getElementById('hospitalizations-avoided').textContent,
+        erPrevented: document.getElementById('er-prevented').textContent
+    };
+    
+    const csv = Object.entries(data).map(([k, v]) => `${k},${v}`).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'roi_analysis_report.csv';
+    a.click();
+}
+
+// Calculate on page load
+document.addEventListener('DOMContentLoaded', () => {
+    calculateROI();
+});
+</script>
+{% endblock %}

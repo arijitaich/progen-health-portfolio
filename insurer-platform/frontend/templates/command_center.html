@@ -1,0 +1,1439 @@
+{% extends "base.html" %}
+
+{% block title %}Command Center - ProGen Health Adherence{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Command Center - Hollywood Style */
+    .command-center {
+        display: flex;
+        height: calc(100vh - 60px);
+        background: #0a0a0f;
+        overflow: hidden;
+    }
+    
+    .map-container {
+        flex: 1;
+        position: relative;
+        background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
+    }
+    
+    #map {
+        width: 100%;
+        height: 100%;
+    }
+    
+    /* Scanline effect overlay */
+    .scanlines {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+            0deg,
+            rgba(0, 0, 0, 0.1) 0px,
+            rgba(0, 0, 0, 0.1) 1px,
+            transparent 1px,
+            transparent 2px
+        );
+        z-index: 10;
+        opacity: 0.3;
+    }
+    
+    /* Grid overlay */
+    .grid-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        pointer-events: none;
+        background-image: 
+            linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+        background-size: 50px 50px;
+        z-index: 5;
+    }
+    
+    /* Control Panel */
+    .control-panel {
+        width: 380px;
+        background: rgba(13, 17, 23, 0.95);
+        border-left: 1px solid rgba(0, 255, 136, 0.2);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    
+    .panel-header {
+        padding: 1.25rem;
+        background: linear-gradient(180deg, rgba(0, 255, 136, 0.1) 0%, transparent 100%);
+        border-bottom: 1px solid rgba(0, 255, 136, 0.2);
+    }
+    
+    .panel-title {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+        color: #00ff88;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .panel-title::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        background: #00ff88;
+        border-radius: 50%;
+        animation: pulse-green 2s infinite;
+    }
+    
+    @keyframes pulse-green {
+        0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.7); }
+        50% { opacity: 0.7; box-shadow: 0 0 0 10px rgba(0, 255, 136, 0); }
+    }
+    
+    .panel-subtitle {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #fff;
+    }
+    
+    .panel-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1rem;
+    }
+    
+    /* Search Input */
+    .search-container {
+        position: relative;
+        margin-bottom: 1.5rem;
+    }
+    
+    .search-input {
+        width: 100%;
+        padding: 0.875rem 1rem 0.875rem 2.75rem;
+        background: rgba(0, 0, 0, 0.4);
+        border: 1px solid rgba(0, 255, 136, 0.3);
+        border-radius: 8px;
+        color: #fff;
+        font-size: 0.9rem;
+        transition: all 0.3s;
+    }
+    
+    .search-input:focus {
+        outline: none;
+        border-color: #00ff88;
+        box-shadow: 0 0 20px rgba(0, 255, 136, 0.2);
+    }
+    
+    .search-input::placeholder {
+        color: rgba(255, 255, 255, 0.4);
+    }
+    
+    .search-icon {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #00ff88;
+    }
+    
+    /* Stats Grid */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .stat-box {
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        padding: 1rem;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .stat-box::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--stat-color, #00ff88), transparent);
+    }
+    
+    .stat-box.pharmacy { --stat-color: #00ff88; }
+    .stat-box.hospital { --stat-color: #ff6b6b; }
+    .stat-box.urgent { --stat-color: #ffa502; }
+    .stat-box.access { --stat-color: #3498db; }
+    
+    .stat-value {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--stat-color, #00ff88);
+        line-height: 1;
+        font-family: 'SF Mono', 'Monaco', monospace;
+    }
+    
+    .stat-label {
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: rgba(255, 255, 255, 0.5);
+        margin-top: 0.5rem;
+    }
+    
+    /* Facility List */
+    .facility-section {
+        margin-bottom: 1.5rem;
+    }
+    
+    .facility-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.75rem;
+    }
+    
+    .facility-title {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        color: rgba(255, 255, 255, 0.6);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .facility-count {
+        background: rgba(0, 255, 136, 0.15);
+        color: #00ff88;
+        font-size: 0.65rem;
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        font-family: 'SF Mono', monospace;
+    }
+    
+    .facility-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        max-height: 200px;
+        overflow-y: auto;
+    }
+    
+    .facility-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem;
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 8px;
+        border: 1px solid transparent;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .facility-item:hover {
+        background: rgba(0, 255, 136, 0.1);
+        border-color: rgba(0, 255, 136, 0.3);
+    }
+    
+    .facility-item.active {
+        background: rgba(0, 255, 136, 0.15);
+        border-color: #00ff88;
+    }
+    
+    .facility-marker {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+    
+    .facility-marker.pharmacy { background: rgba(0, 255, 136, 0.2); color: #00ff88; }
+    .facility-marker.hospital { background: rgba(255, 107, 107, 0.2); color: #ff6b6b; }
+    .facility-marker.urgent { background: rgba(255, 165, 2, 0.2); color: #ffa502; }
+    
+    .facility-info {
+        flex: 1;
+        min-width: 0;
+    }
+    
+    .facility-name {
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .facility-meta {
+        font-size: 0.7rem;
+        color: rgba(255, 255, 255, 0.5);
+        display: flex;
+        gap: 0.75rem;
+        margin-top: 0.25rem;
+    }
+    
+    .facility-distance {
+        color: #00ff88;
+        font-family: 'SF Mono', monospace;
+    }
+    
+    .facility-status {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+    
+    .facility-status.open { color: #2ed573; }
+    .facility-status.closed { color: #ff4757; }
+    
+    .status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+    
+    /* Access Score Gauge */
+    .access-gauge {
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .gauge-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+    
+    .gauge-title {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        color: rgba(255, 255, 255, 0.6);
+    }
+    
+    .gauge-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        font-family: 'SF Mono', monospace;
+    }
+    
+    .gauge-value.excellent { color: #2ed573; }
+    .gauge-value.good { color: #7bed9f; }
+    .gauge-value.moderate { color: #ffa502; }
+    .gauge-value.limited { color: #ff6b6b; }
+    .gauge-value.poor { color: #ff4757; }
+    
+    .gauge-bar {
+        height: 8px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 4px;
+        overflow: hidden;
+        margin-bottom: 0.75rem;
+    }
+    
+    .gauge-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 1s ease-out;
+    }
+    
+    .gauge-fill.excellent { background: linear-gradient(90deg, #2ed573, #7bed9f); }
+    .gauge-fill.good { background: linear-gradient(90deg, #7bed9f, #a8e6cf); }
+    .gauge-fill.moderate { background: linear-gradient(90deg, #ffa502, #ffbe4d); }
+    .gauge-fill.limited { background: linear-gradient(90deg, #ff6b6b, #ff8787); }
+    .gauge-fill.poor { background: linear-gradient(90deg, #ff4757, #ff6b7a); }
+    
+    .gauge-label {
+        font-size: 0.75rem;
+        color: rgba(255, 255, 255, 0.7);
+        text-align: center;
+    }
+    
+    /* Barriers List */
+    .barriers-section {
+        margin-bottom: 1.5rem;
+    }
+    
+    .barrier-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 0.75rem;
+        background: rgba(255, 71, 87, 0.1);
+        border-left: 3px solid #ff4757;
+        border-radius: 0 8px 8px 0;
+        margin-bottom: 0.5rem;
+    }
+    
+    .barrier-icon {
+        color: #ff4757;
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+    
+    .barrier-text {
+        font-size: 0.8rem;
+        color: rgba(255, 255, 255, 0.8);
+        line-height: 1.4;
+    }
+    
+    /* Map Overlay Elements */
+    .map-header {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 60px;
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.8) 0%, transparent 100%);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 1.5rem;
+        z-index: 20;
+    }
+    
+    .map-title {
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3em;
+        color: #00ff88;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    
+    .map-title svg {
+        animation: rotate 10s linear infinite;
+    }
+    
+    @keyframes rotate {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+    
+    .map-coords {
+        font-family: 'SF Mono', monospace;
+        font-size: 0.75rem;
+        color: rgba(255, 255, 255, 0.6);
+    }
+    
+    .map-legend {
+        position: absolute;
+        bottom: 1.5rem;
+        left: 1.5rem;
+        background: rgba(0, 0, 0, 0.8);
+        border: 1px solid rgba(0, 255, 136, 0.3);
+        border-radius: 8px;
+        padding: 1rem;
+        z-index: 20;
+    }
+    
+    .legend-title {
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        color: rgba(255, 255, 255, 0.5);
+        margin-bottom: 0.75rem;
+    }
+    
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.75rem;
+        color: rgba(255, 255, 255, 0.8);
+        margin-bottom: 0.5rem;
+    }
+    
+    .legend-item:last-child {
+        margin-bottom: 0;
+    }
+    
+    .legend-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+    }
+    
+    .legend-dot.pharmacy { background: #00ff88; }
+    .legend-dot.hospital { background: #ff6b6b; }
+    .legend-dot.urgent { background: #ffa502; }
+    .legend-dot.patient { background: #3498db; border: 2px solid #fff; }
+    
+    /* Radar Animation */
+    .radar-sweep {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 300px;
+        height: 300px;
+        margin: -150px 0 0 -150px;
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 15;
+        opacity: 0;
+        transition: opacity 0.5s;
+    }
+    
+    .radar-sweep.active {
+        opacity: 1;
+    }
+    
+    .radar-sweep::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        border-radius: 50%;
+        border: 2px solid rgba(0, 255, 136, 0.5);
+        animation: radar-pulse 2s ease-out infinite;
+    }
+    
+    .radar-sweep::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 50%;
+        height: 2px;
+        background: linear-gradient(90deg, rgba(0, 255, 136, 0.8), transparent);
+        transform-origin: left center;
+        animation: radar-rotate 2s linear infinite;
+    }
+    
+    @keyframes radar-pulse {
+        0% { transform: scale(0.5); opacity: 1; }
+        100% { transform: scale(2); opacity: 0; }
+    }
+    
+    @keyframes radar-rotate {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+    
+    /* Travel Mode Toggle */
+    .travel-modes {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .travel-mode {
+        flex: 1;
+        padding: 0.6rem;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 6px;
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.25rem;
+    }
+    
+    .travel-mode:hover {
+        background: rgba(0, 255, 136, 0.1);
+        border-color: rgba(0, 255, 136, 0.3);
+    }
+    
+    .travel-mode.active {
+        background: rgba(0, 255, 136, 0.2);
+        border-color: #00ff88;
+        color: #00ff88;
+    }
+    
+    .travel-mode svg {
+        width: 18px;
+        height: 18px;
+    }
+    
+    /* Loading State */
+    .loading-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+    }
+    
+    .loading-spinner {
+        width: 60px;
+        height: 60px;
+        border: 3px solid rgba(0, 255, 136, 0.2);
+        border-top-color: #00ff88;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+    
+    .loading-text {
+        margin-top: 1rem;
+        font-size: 0.8rem;
+        color: #00ff88;
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+    }
+    
+    /* Custom Map Styles will be applied via JS */
+    
+    /* Responsive */
+    @media (max-width: 1024px) {
+        .control-panel {
+            width: 320px;
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .command-center {
+            flex-direction: column;
+        }
+        
+        .control-panel {
+            width: 100%;
+            height: 50%;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-container" style="padding: 0;">
+    {% include "partials/sidebar.html" %}
+    
+    <main class="main-content" style="padding: 0; margin: 0; max-width: none;">
+        <div class="command-center">
+            <!-- Map Container -->
+            <div class="map-container">
+                <div id="map"></div>
+                <div class="scanlines"></div>
+                <div class="grid-overlay"></div>
+                
+                <!-- Map Header -->
+                <div class="map-header">
+                    <div class="map-title">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="2" x2="12" y2="6"/>
+                            <line x1="12" y1="18" x2="12" y2="22"/>
+                            <line x1="2" y1="12" x2="6" y2="12"/>
+                            <line x1="18" y1="12" x2="22" y2="12"/>
+                        </svg>
+                        GEOSPATIAL COMMAND CENTER
+                    </div>
+                    <div class="map-coords" id="mapCoords">LAT: ---.---- | LNG: ---.----</div>
+                </div>
+                
+                <!-- Radar Sweep Animation -->
+                <div class="radar-sweep" id="radarSweep"></div>
+                
+                <!-- Map Legend -->
+                <div class="map-legend">
+                    <div class="legend-title">Facility Types</div>
+                    <div class="legend-item">
+                        <div class="legend-dot patient"></div>
+                        <span>Patient Location</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot pharmacy"></div>
+                        <span>Pharmacy</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot hospital"></div>
+                        <span>Hospital</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot urgent"></div>
+                        <span>Urgent Care</span>
+                    </div>
+                    <div class="legend-title" style="margin-top: 12px;">ZIP Isolation Level</div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #00ff88;"></div>
+                        <span>Urban (0-20)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #3498db;"></div>
+                        <span>Suburban (20-40)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #ffa502;"></div>
+                        <span>Rural (40-70)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background: #ff4757;"></div>
+                        <span>Very Rural (70+)</span>
+                    </div>
+                </div>
+                
+                <!-- Loading Overlay -->
+                <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+                    <div class="loading-spinner"></div>
+                    <div class="loading-text">Scanning Area...</div>
+                </div>
+            </div>
+            
+            <!-- Control Panel -->
+            <div class="control-panel">
+                <div class="panel-header">
+                    <div class="panel-title">System Online</div>
+                    <div class="panel-subtitle">Healthcare Access Analysis</div>
+                </div>
+                
+                <div class="panel-body">
+                    <!-- Search -->
+                    <div class="search-container">
+                        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                        <input type="text" class="search-input" id="locationSearch" placeholder="Enter ZIP code or address...">
+                    </div>
+                    
+                    <!-- Travel Modes -->
+                    <div class="travel-modes">
+                        <button class="travel-mode active" data-mode="driving">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M5 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z"/>
+                                <path d="M15 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z"/>
+                                <path d="M5 17H3v-4l2-5h10l4 5h2v4h-2"/>
+                                <path d="M5 12V7"/>
+                                <path d="M19 12V7"/>
+                            </svg>
+                            Drive
+                        </button>
+                        <button class="travel-mode" data-mode="transit">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                                <path d="M3 9h18"/>
+                                <path d="M9 21V9"/>
+                            </svg>
+                            Transit
+                        </button>
+                        <button class="travel-mode" data-mode="walking">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="5" r="2"/>
+                                <path d="m10 22 1-7-3-3 2-4"/>
+                                <path d="m14 22-1-7 3-3"/>
+                            </svg>
+                            Walk
+                        </button>
+                    </div>
+                    
+                    <!-- Stats Grid -->
+                    <div class="stats-grid" id="statsGrid">
+                        <div class="stat-box pharmacy">
+                            <div class="stat-value" id="pharmacyCount">--</div>
+                            <div class="stat-label">Pharmacies</div>
+                        </div>
+                        <div class="stat-box hospital">
+                            <div class="stat-value" id="hospitalCount">--</div>
+                            <div class="stat-label">Hospitals</div>
+                        </div>
+                        <div class="stat-box urgent">
+                            <div class="stat-value" id="urgentCount">--</div>
+                            <div class="stat-label">Urgent Care</div>
+                        </div>
+                        <div class="stat-box access">
+                            <div class="stat-value" id="nearestPharmacy">--</div>
+                            <div class="stat-label">Nearest Pharmacy</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Access Score Gauge -->
+                    <div class="access-gauge">
+                        <div class="gauge-header">
+                            <div class="gauge-title">Healthcare Access Score</div>
+                            <div class="gauge-value" id="accessScore">--</div>
+                        </div>
+                        <div class="gauge-bar">
+                            <div class="gauge-fill" id="accessGauge" style="width: 0%"></div>
+                        </div>
+                        <div class="gauge-label" id="accessLabel">Enter a location to analyze</div>
+                    </div>
+                    
+                    <!-- Barriers -->
+                    <div class="barriers-section" id="barriersSection" style="display: none;">
+                        <div class="facility-header">
+                            <div class="facility-title">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                                    <line x1="12" y1="9" x2="12" y2="13"/>
+                                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                                </svg>
+                                Identified Barriers
+                            </div>
+                        </div>
+                        <div id="barriersList"></div>
+                    </div>
+                    
+                    <!-- Pharmacies List -->
+                    <div class="facility-section" id="pharmacySection" style="display: none;">
+                        <div class="facility-header">
+                            <div class="facility-title">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                                </svg>
+                                Nearby Pharmacies
+                            </div>
+                            <span class="facility-count" id="pharmacyListCount">0</span>
+                        </div>
+                        <div class="facility-list" id="pharmacyList"></div>
+                    </div>
+                    
+                    <!-- Hospitals List -->
+                    <div class="facility-section" id="hospitalSection" style="display: none;">
+                        <div class="facility-header">
+                            <div class="facility-title">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M3 21h18"/>
+                                    <path d="M5 21V7l8-4v18"/>
+                                    <path d="M19 21V11l-6-4"/>
+                                    <path d="M9 9v.01"/>
+                                    <path d="M9 12v.01"/>
+                                    <path d="M9 15v.01"/>
+                                    <path d="M9 18v.01"/>
+                                </svg>
+                                Nearby Hospitals
+                            </div>
+                            <span class="facility-count" id="hospitalListCount">0</span>
+                        </div>
+                        <div class="facility-list" id="hospitalList"></div>
+                    </div>
+                    
+                    <!-- Urgent Care List -->
+                    <div class="facility-section" id="urgentSection" style="display: none;">
+                        <div class="facility-header">
+                            <div class="facility-title">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="M12 6v6l4 2"/>
+                                </svg>
+                                Urgent Care
+                            </div>
+                            <span class="facility-count" id="urgentListCount">0</span>
+                        </div>
+                        <div class="facility-list" id="urgentList"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_key }}&libraries=visualization,places&callback=initMap" async defer></script>
+<script>
+let map;
+let markers = [];
+let patientMarker = null;
+let currentLocation = null;
+let travelMode = 'driving';
+let infoWindow = null;
+let zipBoundaryPolygon = null;
+let showBoundaries = true;
+
+// Dark map style for Hollywood effect
+const darkMapStyle = [
+    { elementType: "geometry", stylers: [{ color: "#0d1117" }] },
+    { elementType: "labels.text.stroke", stylers: [{ color: "#0d1117" }] },
+    { elementType: "labels.text.fill", stylers: [{ color: "#4a5568" }] },
+    {
+        featureType: "administrative",
+        elementType: "geometry.stroke",
+        stylers: [{ color: "#1a1f26" }]
+    },
+    {
+        featureType: "administrative.land_parcel",
+        elementType: "labels.text.fill",
+        stylers: [{ color: "#3d4852" }]
+    },
+    {
+        featureType: "poi",
+        elementType: "geometry",
+        stylers: [{ color: "#1a1f26" }]
+    },
+    {
+        featureType: "poi",
+        elementType: "labels.text.fill",
+        stylers: [{ color: "#4a5568" }]
+    },
+    {
+        featureType: "poi.park",
+        elementType: "geometry",
+        stylers: [{ color: "#0f1419" }]
+    },
+    {
+        featureType: "road",
+        elementType: "geometry",
+        stylers: [{ color: "#1a1f26" }]
+    },
+    {
+        featureType: "road",
+        elementType: "geometry.stroke",
+        stylers: [{ color: "#0d1117" }]
+    },
+    {
+        featureType: "road.highway",
+        elementType: "geometry",
+        stylers: [{ color: "#2d3748" }]
+    },
+    {
+        featureType: "road.highway",
+        elementType: "geometry.stroke",
+        stylers: [{ color: "#1a1f26" }]
+    },
+    {
+        featureType: "transit",
+        elementType: "geometry",
+        stylers: [{ color: "#1a1f26" }]
+    },
+    {
+        featureType: "water",
+        elementType: "geometry",
+        stylers: [{ color: "#0a0e14" }]
+    },
+    {
+        featureType: "water",
+        elementType: "labels.text.fill",
+        stylers: [{ color: "#2d3748" }]
+    }
+];
+
+function initMap() {
+    // Initialize map centered on US
+    map = new google.maps.Map(document.getElementById('map'), {
+        center: { lat: 39.8283, lng: -98.5795 },
+        zoom: 4,
+        styles: darkMapStyle,
+        disableDefaultUI: true,
+        zoomControl: true,
+        zoomControlOptions: {
+            position: google.maps.ControlPosition.LEFT_BOTTOM
+        }
+    });
+    
+    infoWindow = new google.maps.InfoWindow();
+    
+    // Update coordinates on mouse move
+    map.addListener('mousemove', (e) => {
+        document.getElementById('mapCoords').textContent = 
+            `LAT: ${e.latLng.lat().toFixed(4)} | LNG: ${e.latLng.lng().toFixed(4)}`;
+    });
+    
+    // Setup search
+    setupSearch();
+    setupTravelModes();
+}
+
+function setupSearch() {
+    const searchInput = document.getElementById('locationSearch');
+    
+    searchInput.addEventListener('keypress', async (e) => {
+        if (e.key === 'Enter') {
+            const query = searchInput.value.trim();
+            if (query) {
+                await analyzeLocation(query);
+            }
+        }
+    });
+}
+
+function setupTravelModes() {
+    document.querySelectorAll('.travel-mode').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.travel-mode').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            travelMode = btn.dataset.mode;
+            
+            if (currentLocation) {
+                analyzeLocation(currentLocation);
+            }
+        });
+    });
+}
+
+async function analyzeLocation(location) {
+    currentLocation = location;
+    
+    // Show loading
+    document.getElementById('loadingOverlay').style.display = 'flex';
+    document.getElementById('radarSweep').classList.add('active');
+    
+    try {
+        const response = await fetch('/api/geo/analyze', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                zip_code: location,
+                patient_address: location,
+                search_radius_miles: 10,
+                include_pharmacies: true,
+                include_hospitals: true,
+                include_urgent_care: true,
+                travel_mode: travelMode
+            })
+        });
+        
+        if (!response.ok) throw new Error('Analysis failed');
+        
+        const data = await response.json();
+        displayResults(data);
+        
+    } catch (error) {
+        console.error('Analysis error:', error);
+        alert('Failed to analyze location. Please try again.');
+    } finally {
+        document.getElementById('loadingOverlay').style.display = 'none';
+        setTimeout(() => {
+            document.getElementById('radarSweep').classList.remove('active');
+        }, 2000);
+    }
+}
+
+function displayResults(data) {
+    console.log('displayResults called with:', data);
+    // Clear existing markers
+    markers.forEach(m => m.setMap(null));
+    markers = [];
+    
+    // Clear existing ZIP boundary
+    if (zipBoundaryPolygon) {
+        zipBoundaryPolygon.setMap(null);
+        zipBoundaryPolygon = null;
+    }
+    
+    // Center map on location
+    const center = { lat: data.center.lat, lng: data.center.lng };
+    map.setCenter(center);
+    map.setZoom(12);
+    
+    // Fetch and display ZIP boundary polygon after map is idle
+    console.log('Calling fetchAndDisplayZipBoundary with:', currentLocation, center);
+    google.maps.event.addListenerOnce(map, 'idle', function() {
+        console.log('Map is idle, fetching ZIP boundary...');
+        fetchAndDisplayZipBoundary(currentLocation, center);
+    });
+    
+    // Add patient marker
+    if (patientMarker) patientMarker.setMap(null);
+    patientMarker = new google.maps.Marker({
+        position: center,
+        map: map,
+        icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            scale: 12,
+            fillColor: '#3498db',
+            fillOpacity: 1,
+            strokeColor: '#fff',
+            strokeWeight: 3
+        },
+        zIndex: 1000,
+        title: 'Patient Location'
+    });
+    
+    // Add pulsing effect circle
+    const pulseCircle = new google.maps.Circle({
+        strokeColor: '#3498db',
+        strokeOpacity: 0.5,
+        strokeWeight: 2,
+        fillColor: '#3498db',
+        fillOpacity: 0.1,
+        map: map,
+        center: center,
+        radius: 500
+    });
+    
+    // Add facility markers
+    addFacilityMarkers(data.pharmacies, 'pharmacy', '#00ff88');
+    addFacilityMarkers(data.hospitals, 'hospital', '#ff6b6b');
+    addFacilityMarkers(data.urgent_care, 'urgent', '#ffa502');
+    
+    // Update stats
+    document.getElementById('pharmacyCount').textContent = data.pharmacies.length;
+    document.getElementById('hospitalCount').textContent = data.hospitals.length;
+    document.getElementById('urgentCount').textContent = data.urgent_care.length;
+    
+    if (data.nearest_pharmacy) {
+        document.getElementById('nearestPharmacy').textContent = data.nearest_pharmacy.distance_text;
+    }
+    
+    // Update access gauge
+    const accessScore = data.access_score;
+    const accessLevel = data.access_level;
+    document.getElementById('accessScore').textContent = Math.round(accessScore);
+    document.getElementById('accessScore').className = 'gauge-value ' + accessLevel;
+    document.getElementById('accessGauge').style.width = accessScore + '%';
+    document.getElementById('accessGauge').className = 'gauge-fill ' + accessLevel;
+    document.getElementById('accessLabel').textContent = `${accessLevel.charAt(0).toUpperCase() + accessLevel.slice(1)} Healthcare Access`;
+    
+    // Update barriers
+    if (data.barriers && data.barriers.length > 0) {
+        document.getElementById('barriersSection').style.display = 'block';
+        document.getElementById('barriersList').innerHTML = data.barriers.map(b => `
+            <div class="barrier-item">
+                <svg class="barrier-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="8" x2="12" y2="12"/>
+                    <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <span class="barrier-text">${b}</span>
+            </div>
+        `).join('');
+    } else {
+        document.getElementById('barriersSection').style.display = 'none';
+    }
+    
+    // Update facility lists
+    updateFacilityList('pharmacy', data.pharmacies);
+    updateFacilityList('hospital', data.hospitals);
+    
+    // Update urgent care section
+    const urgentSection = document.getElementById('urgentSection');
+    if (urgentSection) {
+        if (data.urgent_care && data.urgent_care.length > 0) {
+            urgentSection.style.display = 'block';
+            document.getElementById('urgentListCount').textContent = data.urgent_care.length;
+            document.getElementById('urgentList').innerHTML = data.urgent_care.map((f, i) => `
+                <div class="facility-item" onclick="focusFacility(${f.lat}, ${f.lng})">
+                    <div class="facility-marker urgent">${i + 1}</div>
+                    <div class="facility-info">
+                        <div class="facility-name">${f.name}</div>
+                        <div class="facility-meta">
+                            <span class="facility-distance">${f.distance_text}</span>
+                            ${f.duration_text ? `<span style="color: #ffa502;">• ${f.duration_text}</span>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        } else {
+            urgentSection.style.display = 'none';
+        }
+    }
+    
+    // Show current travel mode
+    const modeLabels = { driving: '🚗 Drive', transit: '🚌 Transit', walking: '🚶 Walk' };
+    document.getElementById('accessLabel').textContent = 
+        `${accessLevel.charAt(0).toUpperCase() + accessLevel.slice(1)} Access (${modeLabels[data.travel_mode] || data.travel_mode})`;
+}
+
+function addFacilityMarkers(facilities, type, color) {
+    facilities.forEach((facility, index) => {
+        const marker = new google.maps.Marker({
+            position: { lat: facility.lat, lng: facility.lng },
+            map: map,
+            icon: {
+                path: google.maps.SymbolPath.CIRCLE,
+                scale: 8,
+                fillColor: color,
+                fillOpacity: 0.9,
+                strokeColor: '#fff',
+                strokeWeight: 2
+            },
+            title: facility.name
+        });
+        
+        marker.addListener('click', () => {
+            infoWindow.setContent(`
+                <div style="color: #000; padding: 8px;">
+                    <strong>${facility.name}</strong><br>
+                    <small>${facility.address}</small><br>
+                    <span style="color: ${color};">${facility.distance_text}</span>
+                    ${facility.duration_text ? ` • ${facility.duration_text}` : ''}
+                    ${facility.is_open !== null ? `<br><span style="color: ${facility.is_open ? '#2ed573' : '#ff4757'};">${facility.is_open ? '● Open' : '● Closed'}</span>` : ''}
+                </div>
+            `);
+            infoWindow.open(map, marker);
+        });
+        
+        markers.push(marker);
+    });
+}
+
+function updateFacilityList(type, facilities) {
+    const section = document.getElementById(type + 'Section');
+    const list = document.getElementById(type + 'List');
+    const count = document.getElementById(type + 'ListCount');
+    
+    if (facilities.length === 0) {
+        section.style.display = 'none';
+        return;
+    }
+    
+    section.style.display = 'block';
+    count.textContent = facilities.length;
+    
+    list.innerHTML = facilities.map((f, i) => `
+        <div class="facility-item" onclick="focusFacility(${f.lat}, ${f.lng})">
+            <div class="facility-marker ${type}">${i + 1}</div>
+            <div class="facility-info">
+                <div class="facility-name">${f.name}</div>
+                <div class="facility-meta">
+                    <span class="facility-distance">${f.distance_text}</span>
+                    ${f.duration_text ? `<span style="color: #ffa502;">• ${f.duration_text}</span>` : ''}
+                    ${f.is_open !== null ? `
+                        <span class="facility-status ${f.is_open ? 'open' : 'closed'}">
+                            <span class="status-dot"></span>
+                            ${f.is_open ? 'Open' : 'Closed'}
+                        </span>
+                    ` : ''}
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function focusFacility(lat, lng) {
+    map.panTo({ lat, lng });
+    map.setZoom(15);
+}
+
+// If Google Maps fails to load, show fallback
+window.initMap = initMap;
+setTimeout(() => {
+    if (!window.google) {
+        document.getElementById('map').innerHTML = `
+            <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #00ff88;">
+                <div style="text-align: center;">
+                    <p>Map requires Google Maps API key</p>
+                    <p style="font-size: 0.8rem; opacity: 0.7;">Add GOOGLE_MAPS_API_KEY to .env file</p>
+                </div>
+            </div>
+        `;
+    }
+}, 3000);
+
+// ============================================================
+// ZIP BOUNDARY POLYGON FUNCTIONALITY
+// ============================================================
+
+async function fetchAndDisplayZipBoundary(location, center) {
+    if (!showBoundaries) return;
+    
+    // First try to extract ZIP code from location string
+    let zip = null;
+    const zipMatch = location.match(/\d{5}/);
+    
+    if (zipMatch) {
+        zip = zipMatch[0];
+    } else if (center && center.lat && center.lng) {
+        // Use Google reverse geocoding to get ZIP from coordinates
+        try {
+            const geocoder = new google.maps.Geocoder();
+            const result = await new Promise((resolve, reject) => {
+                geocoder.geocode({ location: center }, (results, status) => {
+                    if (status === 'OK' && results[0]) {
+                        resolve(results[0]);
+                    } else {
+                        reject(status);
+                    }
+                });
+            });
+            
+            // Find postal code in address components
+            const postalComponent = result.address_components.find(
+                c => c.types.includes('postal_code')
+            );
+            if (postalComponent) {
+                zip = postalComponent.short_name;
+            }
+        } catch (error) {
+            console.log('Could not reverse geocode for ZIP:', error);
+        }
+    }
+    
+    if (!zip) {
+        console.log('No ZIP code found for location:', location);
+        return;
+    }
+    
+    console.log('Fetching boundary for ZIP:', zip);
+    
+    try {
+        const response = await fetch(`/api/geo/zip-boundary/${zip}`);
+        console.log('ZIP boundary response status:', response.status);
+        
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.log('ZIP boundary API error:', errorText);
+            return;
+        }
+        
+        const data = await response.json();
+        console.log('ZIP boundary data received:', JSON.stringify(data).substring(0, 500));
+        
+        if (data.boundary && data.boundary.coordinates) {
+            console.log('Calling displayZipBoundary...');
+            displayZipBoundary(data);
+        } else {
+            console.log('No boundary coordinates in response. Keys:', Object.keys(data));
+        }
+    } catch (error) {
+        console.log('Could not fetch ZIP boundary:', error);
+    }
+}
+
+function displayZipBoundary(zipData) {
+    console.log('displayZipBoundary called');
+    // Clear existing boundary
+    if (zipBoundaryPolygon) {
+        zipBoundaryPolygon.setMap(null);
+    }
+    
+    if (!zipData.boundary || !zipData.boundary.coordinates) return;
+    
+    console.log('Creating polygon with', zipData.boundary.coordinates[0].length, 'points');
+    
+    // Determine color based on rural isolation score
+    let fillColor = '#00ff88';  // Default green
+    let strokeColor = '#00ff88';
+    
+    if (zipData.rural_isolation_score !== null) {
+        if (zipData.rural_isolation_score >= 70) {
+            fillColor = '#ff4757';  // Very rural - red
+            strokeColor = '#ff4757';
+        } else if (zipData.rural_isolation_score >= 40) {
+            fillColor = '#ffa502';  // Rural - orange
+            strokeColor = '#ffa502';
+        } else if (zipData.rural_isolation_score >= 20) {
+            fillColor = '#3498db';  // Suburban - blue
+            strokeColor = '#3498db';
+        }
+    }
+    
+    // Convert GeoJSON coordinates to Google Maps format
+    const coords = zipData.boundary.coordinates[0];
+    const paths = coords.map(coord => ({
+        lat: coord[1],
+        lng: coord[0]
+    }));
+    
+    zipBoundaryPolygon = new google.maps.Polygon({
+        paths: paths,
+        strokeColor: strokeColor,
+        strokeOpacity: 0.8,
+        strokeWeight: 2,
+        fillColor: fillColor,
+        fillOpacity: 0.15,
+        map: map
+    });
+    
+    // Add info window on click
+    google.maps.event.addListener(zipBoundaryPolygon, 'click', function(event) {
+        const ruralLabel = getRuralLabel(zipData.rural_isolation_score);
+        const content = `
+            <div style="color: #000; padding: 10px; min-width: 200px;">
+                <h3 style="margin: 0 0 10px 0; color: ${strokeColor};">ZIP ${zipData.zip_code}</h3>
+                <table style="font-size: 0.9rem;">
+                    <tr><td style="color: #666;">County:</td><td><strong>${zipData.county_name || 'N/A'}</strong></td></tr>
+                    <tr><td style="color: #666;">State:</td><td><strong>${zipData.state_name || 'N/A'}</strong></td></tr>
+                    <tr><td style="color: #666;">Population:</td><td><strong>${(zipData.population || 0).toLocaleString()}</strong></td></tr>
+                    <tr><td style="color: #666;">Area:</td><td><strong>${zipData.area_sq_km} km²</strong></td></tr>
+                    <tr><td style="color: #666;">Water:</td><td><strong>${zipData.water_percentage}%</strong></td></tr>
+                    <tr><td style="color: #666;">Isolation:</td><td><span style="color: ${strokeColor}; font-weight: bold;">${zipData.rural_isolation_score !== null ? zipData.rural_isolation_score.toFixed(1) : 'N/A'}</span> (${ruralLabel})</td></tr>
+                </table>
+            </div>
+        `;
+        infoWindow.setContent(content);
+        infoWindow.setPosition(event.latLng);
+        infoWindow.open(map);
+    });
+    
+    // Update the isolation score in the UI if we have a display element
+    updateIsolationDisplay(zipData);
+}
+
+function getRuralLabel(score) {
+    if (score === null) return 'Unknown';
+    if (score >= 70) return 'Very Rural';
+    if (score >= 40) return 'Rural';
+    if (score >= 20) return 'Suburban';
+    return 'Urban';
+}
+
+function updateIsolationDisplay(zipData) {
+    // Update or create isolation score display in the stats grid
+    let isolationBox = document.getElementById('isolationBox');
+    
+    if (!isolationBox) {
+        // Create isolation stat box if it doesn't exist
+        const statsGrid = document.getElementById('statsGrid');
+        if (statsGrid) {
+            const newBox = document.createElement('div');
+            newBox.className = 'stat-box';
+            newBox.id = 'isolationBox';
+            newBox.innerHTML = `
+                <div class="stat-value" id="isolationScore">--</div>
+                <div class="stat-label">Isolation Score</div>
+            `;
+            statsGrid.appendChild(newBox);
+        }
+    }
+    
+    const scoreEl = document.getElementById('isolationScore');
+    if (scoreEl && zipData.rural_isolation_score !== null) {
+        const score = zipData.rural_isolation_score;
+        scoreEl.textContent = score.toFixed(0);
+        
+        // Color based on isolation level
+        if (score >= 70) {
+            scoreEl.style.color = '#ff4757';
+        } else if (score >= 40) {
+            scoreEl.style.color = '#ffa502';
+        } else if (score >= 20) {
+            scoreEl.style.color = '#3498db';
+        } else {
+            scoreEl.style.color = '#00ff88';
+        }
+    }
+}
+
+// Toggle ZIP boundary visibility
+function toggleBoundaries() {
+    showBoundaries = !showBoundaries;
+    if (zipBoundaryPolygon) {
+        zipBoundaryPolygon.setVisible(showBoundaries);
+    }
+}
+</script>
+{% endblock %}

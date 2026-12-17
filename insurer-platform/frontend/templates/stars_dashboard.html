@@ -1,0 +1,571 @@
+{% extends "base.html" %}
+
+{% block title %}CMS Stars Dashboard - ProGen Health Adherence{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stars-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .star-rating-card {
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        border: 1px solid rgba(0, 212, 255, 0.2);
+        border-radius: 16px;
+        padding: 2rem;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .star-rating-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+    }
+    
+    .current-rating {
+        font-size: 4rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #ffd700, #ffb347);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .rating-stars {
+        color: #ffd700;
+        font-size: 1.5rem;
+        margin: 0.5rem 0;
+        letter-spacing: 4px;
+    }
+    
+    .rating-label {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+        margin-top: 0.5rem;
+    }
+    
+    .measure-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 1.5rem;
+        transition: all 0.3s ease;
+    }
+    
+    .measure-card:hover {
+        border-color: var(--accent-primary);
+        transform: translateY(-2px);
+    }
+    
+    .measure-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+    }
+    
+    .measure-id {
+        background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+    
+    .measure-name {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-top: 0.5rem;
+    }
+    
+    .measure-progress {
+        margin: 1rem 0;
+    }
+    
+    .progress-labels {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+        font-size: 0.85rem;
+    }
+    
+    .progress-current {
+        color: var(--accent-primary);
+        font-weight: 600;
+    }
+    
+    .progress-target {
+        color: var(--text-secondary);
+    }
+    
+    .progress-bar-container {
+        height: 8px;
+        background: var(--bg-tertiary);
+        border-radius: 4px;
+        overflow: hidden;
+        position: relative;
+    }
+    
+    .progress-bar-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.5s ease;
+    }
+    
+    .progress-bar-fill.on-track {
+        background: linear-gradient(90deg, #30d158, #34c759);
+    }
+    
+    .progress-bar-fill.at-risk {
+        background: linear-gradient(90deg, #ff9f0a, #ffcc02);
+    }
+    
+    .progress-bar-fill.behind {
+        background: linear-gradient(90deg, #ff453a, #ff6961);
+    }
+    
+    .progress-marker {
+        position: absolute;
+        top: -4px;
+        width: 2px;
+        height: 16px;
+        background: var(--text-secondary);
+    }
+    
+    .measure-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.5rem;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border-color);
+    }
+    
+    .measure-stat {
+        text-align: center;
+    }
+    
+    .measure-stat-value {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    
+    .measure-stat-label {
+        font-size: 0.7rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+    }
+    
+    .optimization-panel {
+        background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(123, 44, 191, 0.1));
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 16px;
+        padding: 2rem;
+        margin-top: 2rem;
+    }
+    
+    .optimization-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+    
+    .optimization-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    
+    .opportunity-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .opportunity-item {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 1.25rem;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 1rem;
+        align-items: center;
+    }
+    
+    .opportunity-info h4 {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 0.25rem;
+    }
+    
+    .opportunity-info p {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        margin: 0;
+    }
+    
+    .opportunity-impact {
+        text-align: right;
+    }
+    
+    .impact-value {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #30d158;
+    }
+    
+    .impact-label {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+    }
+    
+    .simulate-section {
+        margin-top: 2rem;
+        padding: 1.5rem;
+        background: var(--bg-card);
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+    }
+    
+    .simulate-form {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    
+    .form-group label {
+        display: block;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        margin-bottom: 0.5rem;
+    }
+    
+    .form-group input, .form-group select {
+        width: 100%;
+        padding: 0.75rem;
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        color: var(--text-primary);
+        font-size: 0.9rem;
+    }
+    
+    .simulate-results {
+        background: var(--bg-tertiary);
+        border-radius: 8px;
+        padding: 1.5rem;
+        display: none;
+    }
+    
+    .simulate-results.active {
+        display: block;
+    }
+    
+    .result-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1rem;
+    }
+    
+    .result-item {
+        text-align: center;
+    }
+    
+    .result-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--accent-primary);
+    }
+    
+    .result-label {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    {% include "partials/sidebar.html" %}
+    
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">CMS Stars Dashboard</h1>
+            <p class="page-subtitle">Track and optimize your Part D adherence measures for 2025</p>
+        </div>
+        
+        <!-- Current Rating Overview -->
+        <div class="stars-grid">
+            <div class="star-rating-card">
+                <div class="current-rating" id="overall-rating">{{ "%.1f"|format(rating.overall_rating) if rating else '--' }}</div>
+                <div class="rating-stars">
+                    {% if rating %}
+                        {% for i in range(5) %}
+                            {% if i < rating.overall_rating|int %}★{% else %}☆{% endif %}
+                        {% endfor %}
+                    {% else %}
+                        ☆☆☆☆☆
+                    {% endif %}
+                </div>
+                <div class="rating-label">Current Overall Stars Rating</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon" style="background: rgba(48, 209, 88, 0.15); color: #30d158;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                </div>
+                <div class="stat-value">{{ rating.measures_at_target if rating else '--' }}</div>
+                <div class="stat-label">Measures at Target</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon" style="background: rgba(255, 159, 10, 0.15); color: #ff9f0a;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                </div>
+                <div class="stat-value">{{ rating.measures_at_risk if rating else '--' }}</div>
+                <div class="stat-label">Measures at Risk</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon" style="background: rgba(0, 212, 255, 0.15); color: var(--accent-primary);">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="20" x2="12" y2="10"/>
+                        <line x1="18" y1="20" x2="18" y2="4"/>
+                        <line x1="6" y1="20" x2="6" y2="16"/>
+                    </svg>
+                </div>
+                <div class="stat-value">+{{ "%.1f"|format(rating.potential_improvement) if rating else '--' }}%</div>
+                <div class="stat-label">Potential Improvement</div>
+            </div>
+        </div>
+        
+        <!-- Adherence Measures -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Part D Adherence Measures</h3>
+                <span class="badge badge-info">2025 CMS Standards</span>
+            </div>
+            
+            <div class="stars-grid" id="measures-grid">
+                {% if measures %}
+                    {% for measure in measures %}
+                        <div class="measure-card">
+                            <div class="measure-header">
+                                <span class="measure-id">{{ measure.measure_id }}</span>
+                                <span class="badge {% if measure.status == 'on_track' %}badge-success{% elif measure.status == 'at_risk' %}badge-warning{% else %}badge-danger{% endif %}">
+                                    {{ measure.status | replace('_', ' ') | title }}
+                                </span>
+                            </div>
+                            <div class="measure-name">{{ measure.measure_name }}</div>
+                            
+                            <div class="measure-progress">
+                                <div class="progress-labels">
+                                    <span class="progress-current">{{ "%.1f"|format(measure.current_rate * 100) }}%</span>
+                                    <span class="progress-target">Target: {{ "%.0f"|format(measure.target_threshold * 100) }}%</span>
+                                </div>
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar-fill {% if measure.status == 'on_track' %}on-track{% elif measure.status == 'at_risk' %}at-risk{% else %}behind{% endif %}" 
+                                         style="width: {{ (measure.current_rate / measure.target_threshold * 100) | min(100) }}%"></div>
+                                    <div class="progress-marker" style="left: {{ measure.target_threshold * 100 }}%"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="measure-stats">
+                                <div class="measure-stat">
+                                    <div class="measure-stat-value">{{ measure.eligible_members }}</div>
+                                    <div class="measure-stat-label">Eligible</div>
+                                </div>
+                                <div class="measure-stat">
+                                    <div class="measure-stat-value">{{ measure.adherent_members }}</div>
+                                    <div class="measure-stat-label">Adherent</div>
+                                </div>
+                                <div class="measure-stat">
+                                    <div class="measure-stat-value">{{ measure.gap_to_target }}</div>
+                                    <div class="measure-stat-label">Gap to Close</div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state" style="grid-column: 1 / -1;">
+                        <p>No measure data available. Upload claims data to calculate PDC measures.</p>
+                        <a href="{{ url_for('claims_upload') }}" class="btn btn-primary">Upload Claims</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Optimization Opportunities -->
+        <div class="optimization-panel">
+            <div class="optimization-header">
+                <h3 class="optimization-title">🎯 Optimization Opportunities</h3>
+                <button class="btn btn-primary" onclick="generateOptimizationPlan()">Generate Full Plan</button>
+            </div>
+            
+            <div class="opportunity-list" id="opportunities-list">
+                {% if opportunities %}
+                    {% for opp in opportunities %}
+                        <div class="opportunity-item">
+                            <div class="opportunity-info">
+                                <h4>{{ opp.title }}</h4>
+                                <p>{{ opp.description }}</p>
+                            </div>
+                            <div class="opportunity-impact">
+                                <div class="impact-value">+{{ opp.members_to_convert }} members</div>
+                                <div class="impact-label">{{ opp.impact_description }}</div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="color: var(--text-secondary);">Calculate current measures to see optimization opportunities.</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Simulation Tool -->
+        <div class="simulate-section">
+            <h3 class="card-title" style="margin-bottom: 1rem;">📊 Stars Improvement Simulator</h3>
+            <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">See the impact of improving adherence rates on your overall Stars rating.</p>
+            
+            <div class="simulate-form">
+                <div class="form-group">
+                    <label>Diabetes Adherence Improvement</label>
+                    <input type="number" id="diabetes-improvement" placeholder="e.g., 5" min="0" max="20" step="0.5"> %
+                </div>
+                <div class="form-group">
+                    <label>RASA Adherence Improvement</label>
+                    <input type="number" id="rasa-improvement" placeholder="e.g., 3" min="0" max="20" step="0.5"> %
+                </div>
+                <div class="form-group">
+                    <label>Statins Adherence Improvement</label>
+                    <input type="number" id="statins-improvement" placeholder="e.g., 4" min="0" max="20" step="0.5"> %
+                </div>
+                <div class="form-group" style="display: flex; align-items: flex-end;">
+                    <button class="btn btn-primary" onclick="simulateImprovement()" style="width: 100%;">Simulate</button>
+                </div>
+            </div>
+            
+            <div class="simulate-results" id="simulate-results">
+                <div class="result-grid">
+                    <div class="result-item">
+                        <div class="result-value" id="sim-current-rating">--</div>
+                        <div class="result-label">Current Rating</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value" id="sim-projected-rating">--</div>
+                        <div class="result-label">Projected Rating</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value" id="sim-bonus-impact">--</div>
+                        <div class="result-label">Bonus Impact</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-value" id="sim-roi">--</div>
+                        <div class="result-label">Estimated ROI</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const API_URL = '';
+
+async function fetchWithAuth(url, options = {}) {
+    const response = await fetch(url, {
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...options.headers
+        }
+    });
+    return response.json();
+}
+
+async function generateOptimizationPlan() {
+    try {
+        const plan = await fetchWithAuth('/api/proxy/stars/optimization-plan');
+        if (plan && plan.recommendations) {
+            displayOptimizations(plan.recommendations);
+        }
+    } catch (error) {
+        console.error('Error generating plan:', error);
+        alert('Failed to generate optimization plan. Please try again.');
+    }
+}
+
+function displayOptimizations(recommendations) {
+    const container = document.getElementById('opportunities-list');
+    container.innerHTML = recommendations.map(rec => `
+        <div class="opportunity-item">
+            <div class="opportunity-info">
+                <h4>${rec.title}</h4>
+                <p>${rec.description}</p>
+            </div>
+            <div class="opportunity-impact">
+                <div class="impact-value">+${rec.members_to_convert || rec.impact} members</div>
+                <div class="impact-label">${rec.priority || 'High'} Priority</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+async function simulateImprovement() {
+    const diabetes = parseFloat(document.getElementById('diabetes-improvement').value) || 0;
+    const rasa = parseFloat(document.getElementById('rasa-improvement').value) || 0;
+    const statins = parseFloat(document.getElementById('statins-improvement').value) || 0;
+    
+    try {
+        const result = await fetchWithAuth('/api/proxy/stars/simulate-improvement', {
+            method: 'POST',
+            body: JSON.stringify({
+                diabetes_improvement: diabetes / 100,
+                rasa_improvement: rasa / 100,
+                statins_improvement: statins / 100
+            })
+        });
+        
+        document.getElementById('sim-current-rating').textContent = result.current_rating?.toFixed(1) || '--';
+        document.getElementById('sim-projected-rating').textContent = result.projected_rating?.toFixed(1) || '--';
+        document.getElementById('sim-bonus-impact').textContent = result.bonus_impact || '--';
+        document.getElementById('sim-roi').textContent = result.estimated_roi ? `$${(result.estimated_roi / 1000000).toFixed(1)}M` : '--';
+        
+        document.getElementById('simulate-results').classList.add('active');
+    } catch (error) {
+        console.error('Error simulating:', error);
+        alert('Failed to simulate improvement. Please try again.');
+    }
+}
+
+// Load data on page load
+document.addEventListener('DOMContentLoaded', async () => {
+    // Data is loaded via Jinja template from backend
+});
+</script>
+{% endblock %}

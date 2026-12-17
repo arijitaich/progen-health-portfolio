@@ -1,0 +1,46 @@
+# ProGen Healthcare AI - Patient Data Enrichment Configuration
+
+# API Settings
+api:
+  host: "0.0.0.0"
+  port: 8004  # Different port from other services
+  debug: true
+  cors_origins:
+    - "http://localhost:3000"
+    - "http://localhost:8000"
+    - "http://localhost:8001"
+    - "http://localhost:8002"
+    - "*"  # Allow all origins in development (restrict in production)
+
+# Census API Settings
+census:
+  acs_year: "2022"  # ACS 5-Year data year
+  acs_year_1year: "2023"  # ACS 1-Year data year (more recent)
+  acs_survey: "acs5"  # Default survey: acs5 (5-year estimates)
+  try_acs_1year_first: true  # Try 1-Year first (pop >= 65k), fall back to 5-Year
+
+# Logging
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  format: "json"  # json or text
+  file: "logs/enrichment_api.log"
+
+# Data enrichment settings
+enrichment:
+  # Risk determination thresholds
+  risk_thresholds:
+    high_poverty_rate: 20.0
+    medium_poverty_rate: 15.0
+    low_income_threshold: 40000
+    medium_income_threshold: 60000
+    low_education_threshold: 20.0
+    medium_education_threshold: 30.0
+  
+  # Default patient parameters
+  default_age_range: [45, 75]
+  
+  # Medication counts by risk
+  medication_ranges:
+    high: [4, 6]
+    medium: [2, 4]
+    low: [1, 2]

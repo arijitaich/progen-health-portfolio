@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}{{ patient.first_name }} {{ patient.last_name }} - ProGen Health Adherence{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    {% include "partials/sidebar.html" %}
+    
+    <main class="main-content">
+        <div class="page-header" style="display: flex; justify-content: space-between; align-items: start;">
+            <div>
+                <a href="{{ url_for('patients') }}" style="color: var(--text-secondary); display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 12H5M12 19l-7-7 7-7"/>
+                    </svg>
+                    Back to Patients
+                </a>
+                <h1 class="page-title">{{ patient.first_name }} {{ patient.last_name }}</h1>
+                <p class="page-subtitle">{{ patient.external_id or 'No external ID' }} • {{ patient.zip_code }}</p>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+                <form method="POST" action="{{ url_for('enrich_patient', patient_id=patient.id) }}">
+                    <button type="submit" class="btn btn-primary">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            <path d="M9 12l2 2 4-4"/>
+                        </svg>
+                        Run Risk Assessment
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Risk Overview -->
+        <div class="stats-grid">
+            <div class="stat-card {% if patient.risk_level == 'critical' %}critical{% elif patient.risk_level == 'high' %}warning{% endif %}">
+                <div class="stat-label">Risk Level</div>
+                <div class="stat-value">
+                    {% if patient.risk_level %}
+                        <span class="badge badge-{{ patient.risk_level }}" style="font-size: 1.5rem; padding: 0.5rem 1rem;">
+                            {{ patient.risk_level | upper }}
+                        </span>
+                    {% else %}
+                        <span style="color: var(--text-secondary);">Not Assessed</span>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-label">Risk Score</div>
+                <div class="stat-value">
+                    {% if patient.risk_score %}
+                        {{ "%.1f"|format(patient.risk_score * 100) }}%
+                    {% else %}
+                        -
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-label">Adherence Segment</div>
+                <div class="stat-value" style="font-size: 1.25rem;">
+                    {% if patient.adherence_segment %}
+                        {{ patient.adherence_segment.replace('_', ' ').title() }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-label">Assessments</div>
+                <div class="stat-value">{{ assessments | length }}</div>
+            </div>
+        </div>
+        
+        <!-- Patient Details -->
+        <div class="grid-2" style="margin-top: 1.5rem;">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Patient Information</h3>
+                </div>
+                <div style="display: grid; gap: 1rem;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-secondary);">Gender</span>
+                        <span>{{ patient.gender | title if patient.gender else '-' }}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-secondary);">Insurance Type</span>
+                        <span>{{ patient.insurance_type or '-' }}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-secondary);">ZIP Code</span>
+                        <span>{{ patient.zip_code }}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span style="color: var(--text-secondary);">Created</span>
+                        <span>{{ patient.created_at[:10] if patient.created_at else '-' }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Health Information</h3>
+                </div>
+                <div style="display: grid; gap: 1rem;">
+                    <div>
+                        <span style="color: var(--text-secondary); display: block; margin-bottom: 0.5rem;">Chronic Conditions</span>
+                        {% if patient.chronic_conditions %}
+                            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                                {% for condition in patient.chronic_conditions %}
+                                    <span class="badge badge-high">{{ condition }}</span>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <span>None reported</span>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <span style="color: var(--text-secondary); display: block; margin-bottom: 0.5rem;">Current Medications</span>
+                        {% if patient.current_medications %}
+                            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                                {% for med in patient.current_medications %}
+                                    <span class="badge badge-info">{{ med }}</span>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <span>None reported</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Enrichment Data (if available) -->
+        {% if patient.enrichment_data %}
+            <div class="card" style="margin-top: 1.5rem;">
+                <div class="card-header">
+                    <h3 class="card-title">Risk Assessment Details</h3>
+                </div>
+                
+                <div class="grid-3" style="gap: 1.5rem;">
+                    <!-- SDOH Factors -->
+                    <div>
+                        <h4 style="margin-bottom: 1rem; color: var(--text-secondary);">Social Determinants of Health</h4>
+                        {% if patient.enrichment_data.sdoh_factors %}
+                            {% set sdoh = patient.enrichment_data.sdoh_factors %}
+                            <div style="display: grid; gap: 0.5rem;">
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span>Income Level</span>
+                                    <span class="badge badge-{% if sdoh.income_level == 'low' %}critical{% elif sdoh.income_level == 'lower_middle' %}high{% else %}low{% endif %}">
+                                        {{ sdoh.income_level | replace('_', ' ') | title if sdoh.income_level else '-' }}
+                                    </span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span>Education</span>
+                                    <span>{{ sdoh.education_level | replace('_', ' ') | title if sdoh.education_level else '-' }}</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span>Healthcare Access</span>
+                                    <span>{{ sdoh.healthcare_access | replace('_', ' ') | title if sdoh.healthcare_access else '-' }}</span>
+                                </div>
+                            </div>
+                            {% if sdoh.risk_factors %}
+                                <div style="margin-top: 1rem;">
+                                    <span style="color: var(--text-secondary); display: block; margin-bottom: 0.5rem;">Risk Factors</span>
+                                    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                                        {% for factor in sdoh.risk_factors %}
+                                            <span class="badge badge-high" style="font-size: 0.7rem;">{{ factor }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Care Gaps -->
+                    <div>
+                        <h4 style="margin-bottom: 1rem; color: var(--text-secondary);">Care Gaps</h4>
+                        {% if patient.enrichment_data.care_gaps and patient.enrichment_data.care_gaps.identified_gaps %}
+                            {% for gap in patient.enrichment_data.care_gaps.identified_gaps %}
+                                <div style="padding: 0.75rem; background: var(--bg-panel); border-radius: 8px; margin-bottom: 0.5rem;">
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
+                                        <span style="font-weight: 500;">{{ gap.gap_type | replace('_', ' ') | title }}</span>
+                                        <span class="badge badge-{{ gap.severity }}">{{ gap.severity }}</span>
+                                    </div>
+                                    <p style="font-size: 0.75rem; color: var(--text-secondary);">{{ gap.recommendation }}</p>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <p style="color: var(--text-secondary);">No care gaps identified</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Recommendations -->
+                    <div>
+                        <h4 style="margin-bottom: 1rem; color: var(--text-secondary);">Recommendations</h4>
+                        {% if patient.enrichment_data.recommendations and patient.enrichment_data.recommendations.interventions %}
+                            {% for intervention in patient.enrichment_data.recommendations.interventions[:3] %}
+                                <div style="padding: 0.75rem; background: var(--bg-panel); border-radius: 8px; margin-bottom: 0.5rem; border-left: 3px solid var(--accent-{% if intervention.priority == 'critical' %}red{% elif intervention.priority == 'high' %}orange{% else %}blue{% endif %});">
+                                    <div style="font-weight: 500; margin-bottom: 0.25rem;">{{ intervention.type | replace('_', ' ') | title }}</div>
+                                    <p style="font-size: 0.75rem; color: var(--text-secondary);">{{ intervention.recommendation }}</p>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <p style="color: var(--text-secondary);">No recommendations available</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+        
+        <!-- Assessment History -->
+        <div class="card" style="margin-top: 1.5rem;">
+            <div class="card-header">
+                <h3 class="card-title">Assessment History</h3>
+            </div>
+            {% if assessments %}
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Risk Level</th>
+                                <th>Risk Score</th>
+                                <th>Adherence Score</th>
+                                <th>Care Gaps</th>
+                                <th>Segment</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for assessment in assessments %}
+                                <tr>
+                                    <td>{{ assessment.assessment_date[:16] if assessment.assessment_date else '-' }}</td>
+                                    <td><span class="badge badge-{{ assessment.overall_risk_level }}">{{ assessment.overall_risk_level }}</span></td>
+                                    <td>{{ "%.1f"|format(assessment.risk_score * 100) }}%</td>
+                                    <td>{{ "%.1f"|format(assessment.medication_adherence_score * 100) if assessment.medication_adherence_score else '-' }}%</td>
+                                    <td>{{ assessment.care_gap_count }}</td>
+                                    <td>{{ assessment.insurance_segment | replace('_', ' ') | title if assessment.insurance_segment else '-' }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <p>No assessments yet. Run a risk assessment to get started.</p>
+                </div>
+            {% endif %}
+        </div>
+    </main>
+</div>
+{% endblock %}

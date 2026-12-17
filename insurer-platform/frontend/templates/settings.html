@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - ProGen Health Adherence{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    {% include "partials/sidebar.html" %}
+    
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">Settings</h1>
+            <p class="page-subtitle">Manage your account and preferences</p>
+        </div>
+        
+        <div class="grid-2">
+            <!-- Profile Settings -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Profile Information</h3>
+                </div>
+                
+                <form method="POST" action="{{ url_for('update_profile') }}">
+                    <div class="form-group">
+                        <label for="full_name" class="form-label">Full Name</label>
+                        <input type="text" id="full_name" name="full_name" class="form-input" value="{{ user.full_name if user else '' }}">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email" class="form-label">Email Address</label>
+                        <input type="email" id="email" name="email" class="form-input" value="{{ user.email if user else '' }}" disabled>
+                        <span style="font-size: 0.75rem; color: var(--text-secondary);">Email cannot be changed</span>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </form>
+            </div>
+            
+            <!-- Company Settings -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Company Information</h3>
+                </div>
+                
+                <form method="POST" action="{{ url_for('update_company') }}">
+                    <div class="form-group">
+                        <label for="company_name" class="form-label">Company Name</label>
+                        <input type="text" id="company_name" name="company_name" class="form-input" value="{{ user.company_name if user else '' }}">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="npi" class="form-label">NPI Number</label>
+                        <input type="text" id="npi" name="npi" class="form-input" value="{{ user.npi if user else '' }}">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">Update Company</button>
+                </form>
+            </div>
+            
+            <!-- Security Settings -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Security</h3>
+                </div>
+                
+                <form method="POST" action="{{ url_for('change_password') }}">
+                    <div class="form-group">
+                        <label for="current_password" class="form-label">Current Password</label>
+                        <input type="password" id="current_password" name="current_password" class="form-input" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="new_password" class="form-label">New Password</label>
+                        <input type="password" id="new_password" name="new_password" class="form-input" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="confirm_password" class="form-label">Confirm New Password</label>
+                        <input type="password" id="confirm_password" name="confirm_password" class="form-input" required>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">Change Password</button>
+                </form>
+            </div>
+            
+            <!-- Alert Preferences -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Alert Preferences</h3>
+                </div>
+                
+                <form method="POST" action="{{ url_for('update_alert_preferences') }}">
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="alert_high_risk" checked>
+                            <span class="checkmark"></span>
+                            High Risk Patient Alerts
+                        </label>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="alert_batch_complete" checked>
+                            <span class="checkmark"></span>
+                            Batch Upload Complete
+                        </label>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="alert_intervention_due" checked>
+                            <span class="checkmark"></span>
+                            Intervention Follow-up Due
+                        </label>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="alert_email" checked>
+                            <span class="checkmark"></span>
+                            Send Email Notifications
+                        </label>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">Save Preferences</button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- API Settings -->
+        <div class="card" style="margin-top: 1.5rem;">
+            <div class="card-header">
+                <h3 class="card-title">API Access</h3>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">API Key</label>
+                <div style="display: flex; gap: 0.5rem;">
+                    <input type="text" class="form-input" value="pk_live_••••••••••••••••" readonly style="flex: 1;">
+                    <button class="btn btn-secondary" onclick="copyApiKey()">Copy</button>
+                    <button class="btn btn-ghost">Regenerate</button>
+                </div>
+            </div>
+            
+            <div style="margin-top: 1rem; padding: 1rem; background: var(--bg-elevated); border-radius: 8px;">
+                <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.5rem;">API Endpoint</p>
+                <code style="color: var(--blue);">https://api.progenhealth.io/v1/</code>
+            </div>
+            
+            <div style="margin-top: 1rem;">
+                <a href="#" class="btn btn-secondary" style="gap: 0.5rem;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                    </svg>
+                    View API Documentation
+                </a>
+            </div>
+        </div>
+        
+        <!-- Danger Zone -->
+        <div class="card" style="margin-top: 1.5rem; border: 1px solid var(--red);">
+            <div class="card-header">
+                <h3 class="card-title" style="color: var(--red);">Danger Zone</h3>
+            </div>
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: rgba(255, 69, 58, 0.1); border-radius: 8px;">
+                <div>
+                    <p style="font-weight: 500; color: var(--text-primary);">Delete Account</p>
+                    <p style="font-size: 0.875rem; color: var(--text-secondary);">Permanently delete your account and all data</p>
+                </div>
+                <button class="btn" style="background: var(--red); color: white;">Delete Account</button>
+            </div>
+        </div>
+    </main>
+</div>
+
+<style>
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    cursor: pointer;
+    padding: 0.75rem;
+    border-radius: 8px;
+    transition: background 0.2s ease;
+}
+
+.checkbox-label:hover {
+    background: var(--bg-elevated);
+}
+
+.checkbox-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--blue);
+    cursor: pointer;
+}
+</style>
+
+<script>
+function copyApiKey() {
+    // In real implementation, copy actual API key
+    navigator.clipboard.writeText('pk_live_example_api_key');
+    alert('API key copied to clipboard');
+}
+</script>
+{% endblock %}

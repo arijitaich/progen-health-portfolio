@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Register - ProGen Health Adherence{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--accent-teal);">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+            </svg>
+            <h1>ProGen Health Adherence</h1>
+        </div>
+        
+        <h2 class="auth-title">Get started</h2>
+        <p class="auth-subtitle">Create your insurer account</p>
+        
+        <form method="POST">
+            <div class="form-group">
+                <label class="form-label" for="company_name">Company Name</label>
+                <input type="text" id="company_name" name="company_name" class="form-input" placeholder="Your Insurance Company" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="full_name">Your Name</label>
+                <input type="text" id="full_name" name="full_name" class="form-input" placeholder="John Smith">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="email">Email</label>
+                <input type="email" id="email" name="email" class="form-input" placeholder="you@company.com" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="password">Password</label>
+                <input type="password" id="password" name="password" class="form-input" placeholder="••••••••" minlength="8" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="confirm_password">Confirm Password</label>
+                <input type="password" id="confirm_password" name="confirm_password" class="form-input" placeholder="••••••••" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 1rem;">
+                Create Account
+            </button>
+        </form>
+        
+        <p class="auth-footer">
+            Already have an account? <a href="{{ url_for('login') }}">Sign in</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

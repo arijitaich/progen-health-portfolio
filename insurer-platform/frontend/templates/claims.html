@@ -1,0 +1,737 @@
+{% extends "base.html" %}
+
+{% block title %}Claims & PDC Analysis - ProGen Health Adherence{% endblock %}
+
+{% block extra_css %}
+<style>
+    .upload-section {
+        background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(123, 44, 191, 0.1));
+        border: 2px dashed rgba(0, 212, 255, 0.4);
+        border-radius: 20px;
+        padding: 3rem;
+        text-align: center;
+        margin-bottom: 2rem;
+        transition: all 0.3s ease;
+    }
+    
+    .upload-section:hover, .upload-section.dragover {
+        border-color: var(--accent-primary);
+        background: linear-gradient(135deg, rgba(0, 212, 255, 0.2), rgba(123, 44, 191, 0.2));
+    }
+    
+    .upload-icon {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+    }
+    
+    .upload-icon svg {
+        width: 40px;
+        height: 40px;
+        color: white;
+    }
+    
+    .upload-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+    }
+    
+    .upload-subtitle {
+        color: var(--text-secondary);
+        margin-bottom: 1.5rem;
+    }
+    
+    .upload-formats {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        margin-top: 1rem;
+    }
+    
+    .format-badge {
+        padding: 0.5rem 1rem;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+    }
+    
+    .file-input {
+        display: none;
+    }
+    
+    .upload-progress {
+        display: none;
+        margin-top: 1.5rem;
+    }
+    
+    .upload-progress.active {
+        display: block;
+    }
+    
+    .progress-container {
+        background: var(--bg-tertiary);
+        border-radius: 8px;
+        overflow: hidden;
+        height: 8px;
+        margin-bottom: 0.5rem;
+    }
+    
+    .progress-bar {
+        height: 100%;
+        background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+        width: 0%;
+        transition: width 0.3s ease;
+    }
+    
+    .progress-text {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+    }
+    
+    .pdc-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .pdc-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 1.5rem;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .pdc-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+    
+    .pdc-card.diabetes::before {
+        background: linear-gradient(90deg, #ff6b6b, #ff8787);
+    }
+    
+    .pdc-card.rasa::before {
+        background: linear-gradient(90deg, #4dabf7, #74c0fc);
+    }
+    
+    .pdc-card.statins::before {
+        background: linear-gradient(90deg, #51cf66, #8ce99a);
+    }
+    
+    .pdc-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+    }
+    
+    .pdc-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    
+    .pdc-measure-id {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+    }
+    
+    .pdc-value {
+        font-size: 3rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        line-height: 1;
+        margin-bottom: 0.5rem;
+    }
+    
+    .pdc-value span {
+        font-size: 1.5rem;
+        color: var(--text-secondary);
+    }
+    
+    .pdc-target {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+    }
+    
+    .pdc-details {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border-color);
+    }
+    
+    .pdc-detail {
+        text-align: center;
+    }
+    
+    .pdc-detail-value {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    
+    .pdc-detail-label {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+    }
+    
+    .claims-table-container {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        overflow: hidden;
+    }
+    
+    .table-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .table-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    
+    .table-actions {
+        display: flex;
+        gap: 0.75rem;
+    }
+    
+    .search-input {
+        padding: 0.5rem 1rem;
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        color: var(--text-primary);
+        font-size: 0.9rem;
+        min-width: 250px;
+    }
+    
+    .claims-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .claims-table th {
+        text-align: left;
+        padding: 1rem 1.5rem;
+        background: var(--bg-tertiary);
+        color: var(--text-secondary);
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+    
+    .claims-table td {
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--border-color);
+        color: var(--text-primary);
+        font-size: 0.9rem;
+    }
+    
+    .claims-table tr:hover {
+        background: var(--bg-tertiary);
+    }
+    
+    .member-link {
+        color: var(--accent-primary);
+        text-decoration: none;
+        font-weight: 500;
+    }
+    
+    .member-link:hover {
+        text-decoration: underline;
+    }
+    
+    .pdc-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .pdc-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+    
+    .pdc-dot.adherent {
+        background: #30d158;
+    }
+    
+    .pdc-dot.non-adherent {
+        background: #ff453a;
+    }
+    
+    .pdc-dot.at-risk {
+        background: #ff9f0a;
+    }
+    
+    .gap-alert {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.25rem 0.75rem;
+        background: rgba(255, 69, 58, 0.15);
+        border-radius: 20px;
+        font-size: 0.75rem;
+        color: #ff453a;
+    }
+    
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 1rem;
+    }
+    
+    .page-btn {
+        padding: 0.5rem 1rem;
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        color: var(--text-primary);
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .page-btn:hover, .page-btn.active {
+        background: var(--accent-primary);
+        border-color: var(--accent-primary);
+        color: white;
+    }
+    
+    .hedis-summary {
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+    
+    .hedis-summary-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+    
+    .hedis-summary-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+    
+    .hedis-metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+    }
+    
+    .hedis-metric {
+        text-align: center;
+        padding: 1rem;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 12px;
+    }
+    
+    .hedis-metric-value {
+        font-size: 2rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #00d4ff, #7b2cbf);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .hedis-metric-label {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        margin-top: 0.25rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    {% include "partials/sidebar.html" %}
+    
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">Claims & PDC Analysis</h1>
+            <p class="page-subtitle">Upload pharmacy claims and calculate Proportion of Days Covered</p>
+        </div>
+        
+        <!-- Upload Section -->
+        <div class="upload-section" id="upload-section" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+            <div class="upload-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+            </div>
+            <h2 class="upload-title">Upload Pharmacy Claims</h2>
+            <p class="upload-subtitle">Drag and drop your claims file or click to browse</p>
+            <input type="file" id="claims-file" class="file-input" accept=".csv,.xlsx,.xls" onchange="handleFileSelect(event)">
+            <button class="btn btn-primary" onclick="document.getElementById('claims-file').click()">Select File</button>
+            <div class="upload-formats">
+                <span class="format-badge">CSV</span>
+                <span class="format-badge">Excel (.xlsx)</span>
+                <span class="format-badge">Excel (.xls)</span>
+            </div>
+            <div class="upload-progress" id="upload-progress">
+                <div class="progress-container">
+                    <div class="progress-bar" id="progress-bar"></div>
+                </div>
+                <p class="progress-text" id="progress-text">Uploading...</p>
+            </div>
+        </div>
+        
+        <!-- HEDIS Summary -->
+        <div class="hedis-summary">
+            <div class="hedis-summary-header">
+                <h3 class="hedis-summary-title">📊 HEDIS Adherence Measures Summary</h3>
+                <span class="badge badge-info">Current Period</span>
+            </div>
+            <div class="hedis-metrics">
+                <div class="hedis-metric">
+                    <div class="hedis-metric-value">{{ "{:,}".format(summary.total_members) if summary else '--' }}</div>
+                    <div class="hedis-metric-label">Total Eligible Members</div>
+                </div>
+                <div class="hedis-metric">
+                    <div class="hedis-metric-value">{{ "{:,}".format(summary.total_claims) if summary else '--' }}</div>
+                    <div class="hedis-metric-label">Pharmacy Claims</div>
+                </div>
+                <div class="hedis-metric">
+                    <div class="hedis-metric-value">{{ "%.1f"|format(summary.avg_pdc * 100) if summary else '--' }}%</div>
+                    <div class="hedis-metric-label">Average PDC</div>
+                </div>
+                <div class="hedis-metric">
+                    <div class="hedis-metric-value">{{ "{:,}".format(summary.non_adherent_members) if summary else '--' }}</div>
+                    <div class="hedis-metric-label">Non-Adherent Members</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- PDC Cards by Drug Class -->
+        <div class="pdc-grid">
+            <!-- Diabetes Medications -->
+            <div class="pdc-card diabetes">
+                <div class="pdc-header">
+                    <div>
+                        <div class="pdc-title">Diabetes Medications</div>
+                        <div class="pdc-measure-id">HEDIS Measure D10</div>
+                    </div>
+                    <span class="badge {% if pdc_data.diabetes.rate >= 0.80 %}badge-success{% elif pdc_data.diabetes.rate >= 0.70 %}badge-warning{% else %}badge-danger{% endif %}">
+                        {% if pdc_data.diabetes.rate >= 0.80 %}On Track{% elif pdc_data.diabetes.rate >= 0.70 %}At Risk{% else %}Below Target{% endif %}
+                    </span>
+                </div>
+                <div class="pdc-value">{{ "%.1f"|format(pdc_data.diabetes.rate * 100) if pdc_data else '--' }}<span>%</span></div>
+                <div class="pdc-target">Target: 80% | 4-Star: 79% | 5-Star: 85%</div>
+                <div class="pdc-details">
+                    <div class="pdc-detail">
+                        <div class="pdc-detail-value">{{ "{:,}".format(pdc_data.diabetes.eligible) if pdc_data else '--' }}</div>
+                        <div class="pdc-detail-label">Eligible</div>
+                    </div>
+                    <div class="pdc-detail">
+                        <div class="pdc-detail-value">{{ "{:,}".format(pdc_data.diabetes.adherent) if pdc_data else '--' }}</div>
+                        <div class="pdc-detail-label">Adherent</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- RAS Antagonists -->
+            <div class="pdc-card rasa">
+                <div class="pdc-header">
+                    <div>
+                        <div class="pdc-title">RAS Antagonists</div>
+                        <div class="pdc-measure-id">HEDIS Measure D11</div>
+                    </div>
+                    <span class="badge {% if pdc_data.rasa.rate >= 0.80 %}badge-success{% elif pdc_data.rasa.rate >= 0.70 %}badge-warning{% else %}badge-danger{% endif %}">
+                        {% if pdc_data.rasa.rate >= 0.80 %}On Track{% elif pdc_data.rasa.rate >= 0.70 %}At Risk{% else %}Below Target{% endif %}
+                    </span>
+                </div>
+                <div class="pdc-value">{{ "%.1f"|format(pdc_data.rasa.rate * 100) if pdc_data else '--' }}<span>%</span></div>
+                <div class="pdc-target">Target: 80% | 4-Star: 79% | 5-Star: 85%</div>
+                <div class="pdc-details">
+                    <div class="pdc-detail">
+                        <div class="pdc-detail-value">{{ "{:,}".format(pdc_data.rasa.eligible) if pdc_data else '--' }}</div>
+                        <div class="pdc-detail-label">Eligible</div>
+                    </div>
+                    <div class="pdc-detail">
+                        <div class="pdc-detail-value">{{ "{:,}".format(pdc_data.rasa.adherent) if pdc_data else '--' }}</div>
+                        <div class="pdc-detail-label">Adherent</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Statins -->
+            <div class="pdc-card statins">
+                <div class="pdc-header">
+                    <div>
+                        <div class="pdc-title">Statin Medications</div>
+                        <div class="pdc-measure-id">HEDIS Measure D12</div>
+                    </div>
+                    <span class="badge {% if pdc_data.statins.rate >= 0.80 %}badge-success{% elif pdc_data.statins.rate >= 0.70 %}badge-warning{% else %}badge-danger{% endif %}">
+                        {% if pdc_data.statins.rate >= 0.80 %}On Track{% elif pdc_data.statins.rate >= 0.70 %}At Risk{% else %}Below Target{% endif %}
+                    </span>
+                </div>
+                <div class="pdc-value">{{ "%.1f"|format(pdc_data.statins.rate * 100) if pdc_data else '--' }}<span>%</span></div>
+                <div class="pdc-target">Target: 80% | 4-Star: 76% | 5-Star: 82%</div>
+                <div class="pdc-details">
+                    <div class="pdc-detail">
+                        <div class="pdc-detail-value">{{ "{:,}".format(pdc_data.statins.eligible) if pdc_data else '--' }}</div>
+                        <div class="pdc-detail-label">Eligible</div>
+                    </div>
+                    <div class="pdc-detail">
+                        <div class="pdc-detail-value">{{ "{:,}".format(pdc_data.statins.adherent) if pdc_data else '--' }}</div>
+                        <div class="pdc-detail-label">Adherent</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Claims Table -->
+        <div class="claims-table-container">
+            <div class="table-header">
+                <h3 class="table-title">Member PDC Details</h3>
+                <div class="table-actions">
+                    <input type="text" class="search-input" placeholder="Search by member ID or name..." id="member-search" onkeyup="filterMembers()">
+                    <select class="search-input" style="min-width: 150px;" id="pdc-filter" onchange="filterMembers()">
+                        <option value="">All Members</option>
+                        <option value="adherent">Adherent (≥80%)</option>
+                        <option value="at-risk">At Risk (70-79%)</option>
+                        <option value="non-adherent">Non-Adherent (<70%)</option>
+                    </select>
+                    <button class="btn btn-secondary" onclick="exportMemberPDC()">Export</button>
+                </div>
+            </div>
+            
+            <table class="claims-table">
+                <thead>
+                    <tr>
+                        <th>Member ID</th>
+                        <th>Member Name</th>
+                        <th>Drug Class</th>
+                        <th>PDC</th>
+                        <th>Days Covered</th>
+                        <th>Gap Days</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="members-table-body">
+                    {% if members %}
+                        {% for member in members %}
+                            <tr>
+                                <td><a href="{{ url_for('patient_detail', patient_id=member.patient_id) }}" class="member-link">{{ member.member_id }}</a></td>
+                                <td>{{ member.name }}</td>
+                                <td>{{ member.drug_class }}</td>
+                                <td>
+                                    <div class="pdc-indicator">
+                                        <span class="pdc-dot {% if member.pdc >= 0.80 %}adherent{% elif member.pdc >= 0.70 %}at-risk{% else %}non-adherent{% endif %}"></span>
+                                        {{ "%.1f"|format(member.pdc * 100) }}%
+                                    </div>
+                                </td>
+                                <td>{{ member.days_covered }} / {{ member.measurement_days }}</td>
+                                <td>
+                                    {% if member.gap_days > 0 %}
+                                        <span class="gap-alert">{{ member.gap_days }} days</span>
+                                    {% else %}
+                                        <span style="color: var(--text-secondary);">None</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge {% if member.pdc >= 0.80 %}badge-success{% elif member.pdc >= 0.70 %}badge-warning{% else %}badge-danger{% endif %}">
+                                        {% if member.pdc >= 0.80 %}Adherent{% elif member.pdc >= 0.70 %}At Risk{% else %}Non-Adherent{% endif %}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-secondary" onclick="viewMemberDetails('{{ member.patient_id }}')">View</button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="8" style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+                                No claims data available. Upload pharmacy claims to calculate PDC.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+            
+            {% if members %}
+            <div class="pagination">
+                <button class="page-btn" onclick="changePage(-1)">← Previous</button>
+                <span style="color: var(--text-secondary);">Page {{ page }} of {{ total_pages }}</span>
+                <button class="page-btn" onclick="changePage(1)">Next →</button>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentPage = 1;
+
+function handleDragOver(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    document.getElementById('upload-section').classList.add('dragover');
+}
+
+function handleDragLeave(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    document.getElementById('upload-section').classList.remove('dragover');
+}
+
+function handleDrop(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    document.getElementById('upload-section').classList.remove('dragover');
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        uploadFile(files[0]);
+    }
+}
+
+function handleFileSelect(e) {
+    const file = e.target.files[0];
+    if (file) {
+        uploadFile(file);
+    }
+}
+
+async function uploadFile(file) {
+    const progressEl = document.getElementById('upload-progress');
+    const progressBar = document.getElementById('progress-bar');
+    const progressText = document.getElementById('progress-text');
+    
+    progressEl.classList.add('active');
+    progressText.textContent = 'Uploading...';
+    
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+        // Simulate progress
+        let progress = 0;
+        const progressInterval = setInterval(() => {
+            progress += 10;
+            progressBar.style.width = `${Math.min(progress, 90)}%`;
+        }, 200);
+        
+        const response = await fetch('/api/proxy/claims/upload', {
+            method: 'POST',
+            body: formData
+        });
+        
+        clearInterval(progressInterval);
+        
+        if (response.ok) {
+            progressBar.style.width = '100%';
+            progressText.textContent = 'Upload complete! Processing claims...';
+            
+            const result = await response.json();
+            
+            setTimeout(() => {
+                progressText.textContent = `Processed ${result.records_processed} claims for ${result.unique_patients} patients`;
+                // Refresh page to show new data
+                setTimeout(() => location.reload(), 2000);
+            }, 1000);
+        } else {
+            throw new Error('Upload failed');
+        }
+    } catch (error) {
+        progressText.textContent = 'Upload failed. Please try again.';
+        progressBar.style.width = '0%';
+        console.error('Upload error:', error);
+    }
+}
+
+function filterMembers() {
+    const search = document.getElementById('member-search').value.toLowerCase();
+    const filter = document.getElementById('pdc-filter').value;
+    
+    const rows = document.querySelectorAll('#members-table-body tr');
+    rows.forEach(row => {
+        const memberId = row.cells[0]?.textContent.toLowerCase() || '';
+        const memberName = row.cells[1]?.textContent.toLowerCase() || '';
+        const pdcText = row.cells[3]?.textContent || '';
+        const pdc = parseFloat(pdcText) / 100;
+        
+        let matchesSearch = memberId.includes(search) || memberName.includes(search);
+        let matchesFilter = true;
+        
+        if (filter === 'adherent') matchesFilter = pdc >= 0.80;
+        else if (filter === 'at-risk') matchesFilter = pdc >= 0.70 && pdc < 0.80;
+        else if (filter === 'non-adherent') matchesFilter = pdc < 0.70;
+        
+        row.style.display = matchesSearch && matchesFilter ? '' : 'none';
+    });
+}
+
+function viewMemberDetails(patientId) {
+    window.location.href = `/patients/${patientId}`;
+}
+
+function changePage(delta) {
+    currentPage += delta;
+    // Would normally fetch new page data
+    console.log('Page:', currentPage);
+}
+
+function exportMemberPDC() {
+    const table = document.querySelector('.claims-table');
+    let csv = [];
+    
+    const rows = table.querySelectorAll('tr');
+    rows.forEach(row => {
+        const cols = row.querySelectorAll('th, td');
+        const rowData = [];
+        cols.forEach((col, i) => {
+            if (i < 7) rowData.push(col.textContent.trim());
+        });
+        csv.push(rowData.join(','));
+    });
+    
+    const csvContent = csv.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'member_pdc_report.csv';
+    a.click();
+}
+</script>
+{% endblock %}

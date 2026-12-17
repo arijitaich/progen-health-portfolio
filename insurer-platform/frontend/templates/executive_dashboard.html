@@ -1,0 +1,739 @@
+{% extends "base.html" %}
+
+{% block title %}Executive Dashboard - ProGen Health Platform{% endblock %}
+
+{% block extra_css %}
+<style>
+    .executive-header {
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        border: 1px solid rgba(41, 151, 255, 0.2);
+    }
+    
+    .executive-title {
+        font-size: 2rem;
+        font-weight: 700;
+        background: linear-gradient(90deg, #fff, #2997ff);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.5rem;
+    }
+    
+    .executive-subtitle {
+        color: var(--text-secondary);
+        font-size: 1rem;
+    }
+    
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .kpi-card {
+        background: linear-gradient(135deg, var(--bg-panel) 0%, #1a1a2e 100%);
+        border-radius: 16px;
+        padding: 1.5rem;
+        border: 1px solid var(--border-color);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .kpi-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--accent-blue), var(--accent-teal));
+    }
+    
+    .kpi-card.critical::before {
+        background: linear-gradient(90deg, var(--accent-red), var(--accent-orange));
+    }
+    
+    .kpi-card.success::before {
+        background: linear-gradient(90deg, var(--accent-teal), #00d4aa);
+    }
+    
+    .kpi-card.warning::before {
+        background: linear-gradient(90deg, var(--accent-orange), var(--accent-yellow));
+    }
+    
+    .kpi-label {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .kpi-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        line-height: 1;
+    }
+    
+    .kpi-value.currency {
+        font-size: 2rem;
+    }
+    
+    .kpi-change {
+        font-size: 0.875rem;
+        margin-top: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+    
+    .kpi-change.positive {
+        color: var(--accent-teal);
+    }
+    
+    .kpi-change.negative {
+        color: var(--accent-red);
+    }
+    
+    .section-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .section-title svg {
+        color: var(--accent-blue);
+    }
+    
+    .cost-driver-row {
+        display: flex;
+        align-items: center;
+        padding: 1rem;
+        border-radius: 12px;
+        background: var(--bg-panel);
+        margin-bottom: 0.75rem;
+        transition: all 0.2s ease;
+    }
+    
+    .cost-driver-row:hover {
+        background: var(--bg-panel-hover);
+        transform: translateX(4px);
+    }
+    
+    .cost-driver-rank {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 0.875rem;
+        margin-right: 1rem;
+    }
+    
+    .cost-driver-info {
+        flex: 1;
+    }
+    
+    .cost-driver-name {
+        font-weight: 500;
+        margin-bottom: 0.25rem;
+    }
+    
+    .cost-driver-cases {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+    }
+    
+    .cost-driver-cost {
+        text-align: right;
+    }
+    
+    .cost-driver-amount {
+        font-weight: 600;
+        font-size: 1.125rem;
+        color: var(--accent-orange);
+    }
+    
+    .cost-driver-pct {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+    }
+    
+    .roi-card {
+        background: linear-gradient(135deg, rgba(48, 209, 88, 0.1) 0%, rgba(0, 212, 170, 0.05) 100%);
+        border: 1px solid rgba(48, 209, 88, 0.3);
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+    }
+    
+    .roi-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.75rem;
+    }
+    
+    .roi-initiative {
+        font-weight: 600;
+    }
+    
+    .roi-ratio {
+        background: var(--accent-teal);
+        color: #000;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.875rem;
+    }
+    
+    .roi-details {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        font-size: 0.875rem;
+    }
+    
+    .roi-detail-label {
+        color: var(--text-secondary);
+    }
+    
+    .roi-detail-value {
+        font-weight: 500;
+    }
+    
+    .accuracy-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: linear-gradient(135deg, rgba(48, 209, 88, 0.2) 0%, rgba(48, 209, 88, 0.1) 100%);
+        border: 1px solid var(--accent-teal);
+        border-radius: 20px;
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+        color: var(--accent-teal);
+    }
+    
+    .data-source-tag {
+        display: inline-block;
+        background: var(--bg-panel);
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        padding: 0.25rem 0.75rem;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        margin-right: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .chart-placeholder {
+        height: 250px;
+        background: linear-gradient(135deg, var(--bg-panel) 0%, #1a1a2e 100%);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-secondary);
+        border: 1px dashed var(--border-color);
+    }
+    
+    .risk-zone-item {
+        display: flex;
+        align-items: center;
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        margin-bottom: 0.5rem;
+        background: var(--bg-panel);
+    }
+    
+    .risk-zone-zip {
+        font-weight: 600;
+        width: 80px;
+    }
+    
+    .risk-zone-bar {
+        flex: 1;
+        height: 8px;
+        background: var(--bg-body);
+        border-radius: 4px;
+        margin: 0 1rem;
+        overflow: hidden;
+    }
+    
+    .risk-zone-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.5s ease;
+    }
+    
+    .risk-zone-score {
+        width: 60px;
+        text-align: right;
+        font-weight: 500;
+    }
+    
+    .prediction-status {
+        display: flex;
+        align-items: center;
+        gap: 2rem;
+        padding: 1rem;
+        background: rgba(41, 151, 255, 0.1);
+        border-radius: 12px;
+        border: 1px solid rgba(41, 151, 255, 0.2);
+    }
+    
+    .prediction-status-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .status-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--accent-teal);
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+    
+    .grid-2-1 {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 1.5rem;
+    }
+    
+    @media (max-width: 1200px) {
+        .kpi-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .grid-2-1 {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    {% include "partials/sidebar.html" %}
+    
+    <main class="main-content">
+        <!-- Executive Header -->
+        <div class="executive-header">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                    <h1 class="executive-title">Executive Dashboard</h1>
+                    <p class="executive-subtitle">Population Health Intelligence & Predictive Analytics</p>
+                </div>
+                <div style="text-align: right;">
+                    <div class="accuracy-badge">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                            <polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                        Calibrated to CDC PLACES
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Prediction Status Bar -->
+        <div class="prediction-status" style="margin-bottom: 2rem;">
+            <div class="prediction-status-item">
+                <div class="status-dot"></div>
+                <span>AI Predictions: Active</span>
+            </div>
+            <div class="prediction-status-item">
+                <span style="color: var(--text-secondary);">Last Updated:</span>
+                <span>{{ summary.report_date[:10] if summary else 'Loading...' }}</span>
+            </div>
+            <div class="prediction-status-item">
+                <span style="color: var(--text-secondary);">Coverage:</span>
+                <span>{{ summary.coverage_area if summary else '0 ZIP codes' }}</span>
+            </div>
+            <div class="prediction-status-item">
+                <span style="color: var(--text-secondary);">Prediction Year:</span>
+                <span style="color: var(--accent-blue); font-weight: 600;">2026</span>
+            </div>
+            <div class="prediction-status-item">
+                {% if summary and summary.data_source_used == 'internet' %}
+                <span style="background: rgba(41, 151, 255, 0.15); color: var(--accent-blue); padding: 0.25rem 0.75rem; border-radius: 12px; font-size: 0.8rem; font-weight: 500;">
+                    🌐 {{ summary.data_source_label or 'Internet Data' }}
+                </span>
+                {% else %}
+                <span style="background: rgba(48, 209, 88, 0.15); color: var(--accent-teal); padding: 0.25rem 0.75rem; border-radius: 12px; font-size: 0.8rem; font-weight: 500;">
+                    📊 {{ summary.data_source_label if summary else 'Census Data' }}
+                </span>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- KPI Grid -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Total Population</div>
+                <div class="kpi-value">{{ "{:,}".format(summary.key_metrics.total_population) if summary else '0' }}</div>
+                <div class="kpi-change positive">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    Members under management
+                </div>
+            </div>
+            
+            <div class="kpi-card critical">
+                <div class="kpi-label">Projected Annual Cost</div>
+                <div class="kpi-value currency">{{ summary.financial_summary.total_medical_spend if summary else '$0' }}</div>
+                <div class="kpi-change negative">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="1" x2="12" y2="23"/>
+                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                    </svg>
+                    Total medical spend projection
+                </div>
+            </div>
+            
+            <div class="kpi-card warning">
+                <div class="kpi-label">PMPM</div>
+                <div class="kpi-value currency">{{ summary.financial_summary.per_member_per_month if summary else '$0' }}</div>
+                <div class="kpi-change">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2v20M2 12h20"/>
+                    </svg>
+                    Per Member Per Month
+                </div>
+            </div>
+            
+            <div class="kpi-card success">
+                <div class="kpi-label">High Risk Members</div>
+                <div class="kpi-value">{{ "{:,}".format(summary.key_metrics.high_risk_members) if summary else '0' }}</div>
+                <div class="kpi-change negative">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                    {{ summary.key_metrics.high_risk_pct if summary else '0' }}% of population
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content Grid -->
+        <div class="grid-2-1">
+            <!-- Left Column -->
+            <div>
+                <!-- ROI Opportunities (Moved to left, prominent position) -->
+                <div class="card" style="margin-bottom: 1.5rem;">
+                    <div class="card-header">
+                        <h3 class="section-title">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                                <polyline points="17 6 23 6 23 12"/>
+                            </svg>
+                            ROI Opportunities
+                        </h3>
+                    </div>
+                    
+                    {% if summary and summary.roi_opportunities %}
+                        {% for roi in summary.roi_opportunities %}
+                        <div class="roi-card">
+                            <div class="roi-header">
+                                <span class="roi-initiative">{{ roi.initiative }}</span>
+                                <span class="roi-ratio">{{ roi.roi }}</span>
+                            </div>
+                            <div class="roi-details">
+                                <div>
+                                    <div class="roi-detail-label">Target</div>
+                                    <div class="roi-detail-value">{{ "{:,}".format(roi.target_population) if roi.target_population is number else roi.target_population }} members</div>
+                                </div>
+                                <div>
+                                    <div class="roi-detail-label">Investment</div>
+                                    <div class="roi-detail-value">{{ roi.investment_required }}</div>
+                                </div>
+                                <div>
+                                    <div class="roi-detail-label">Savings</div>
+                                    <div class="roi-detail-value" style="color: var(--accent-teal);">{{ roi.projected_savings }}</div>
+                                </div>
+                            </div>
+                            
+                            <!-- Disease Correlation Section -->
+                            {% if roi.addresses_diseases %}
+                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.1);">
+                                <div style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem;">
+                                    Addresses Diseases
+                                </div>
+                                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
+                                    {% for disease in roi.addresses_diseases %}
+                                    <span style="font-size: 0.75rem; background: rgba(41, 151, 255, 0.2); color: var(--accent-blue); padding: 0.25rem 0.5rem; border-radius: 4px;">{{ disease }}</span>
+                                    {% endfor %}
+                                </div>
+                                
+                                {% if roi.mechanism %}
+                                <div style="font-size: 0.8rem; color: var(--text-primary); margin-bottom: 0.5rem; line-height: 1.4;">
+                                    <strong style="color: var(--accent-teal);">How it works:</strong> {{ roi.mechanism }}
+                                </div>
+                                {% endif %}
+                                
+                                {% if roi.evidence %}
+                                <div style="font-size: 0.75rem; color: var(--text-secondary); font-style: italic; margin-bottom: 0.5rem;">
+                                    📊 {{ roi.evidence }}
+                                </div>
+                                {% endif %}
+                                
+                                {% if roi.secondary_benefits %}
+                                <div style="margin-top: 0.75rem;">
+                                    <div style="font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 0.5rem;">Secondary Benefits</div>
+                                    <ul style="font-size: 0.75rem; color: var(--text-secondary); margin: 0; padding-left: 1.25rem; line-height: 1.6;">
+                                        {% for benefit in roi.secondary_benefits %}
+                                        <li>{{ benefit }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                                {% endif %}
+                                
+                                {% if roi.disease_savings_breakdown %}
+                                <div style="margin-top: 0.75rem; background: rgba(48, 209, 88, 0.05); padding: 0.75rem; border-radius: 8px;">
+                                    <div style="font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 0.5rem;">Expected Savings by Disease</div>
+                                    {% for savings in roi.disease_savings_breakdown %}
+                                    <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.25rem;">
+                                        <span>{{ savings.disease }}</span>
+                                        <span style="color: var(--accent-teal);">{{ savings.estimated_savings }} ({{ savings.cases_impacted }} cases)</span>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+                            ROI analysis will appear after ZIP analysis
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Disease Prevalence Chart -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="section-title">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M18 20V10"/>
+                                <path d="M12 20V4"/>
+                                <path d="M6 20v-6"/>
+                            </svg>
+                            Disease Prevalence by ZIP Code
+                        </h3>
+                    </div>
+                    
+                    {% if risk_zones %}
+                        {% for zone in risk_zones[:8] %}
+                        <div class="risk-zone-item">
+                            <div class="risk-zone-zip">{{ zone.zip_code }}</div>
+                            <div class="risk-zone-bar">
+                                <div class="risk-zone-fill" style="width: {{ zone.risk_score }}%; background: {% if zone.risk_score >= 70 %}var(--accent-red){% elif zone.risk_score >= 50 %}var(--accent-orange){% else %}var(--accent-teal){% endif %};"></div>
+                            </div>
+                            <div class="risk-zone-score" style="color: {% if zone.risk_score >= 70 %}var(--accent-red){% elif zone.risk_score >= 50 %}var(--accent-orange){% else %}var(--accent-teal){% endif %};">{{ zone.risk_score }}</div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="chart-placeholder">
+                            <span>Enter ZIP codes to view risk distribution</span>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Right Column -->
+            <div>
+                <!-- Top Cost Drivers (Moved to right column, simplified) -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="section-title">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="12" y1="1" x2="12" y2="23"/>
+                                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                            </svg>
+                            Top Cost Drivers (2026 Projection)
+                        </h3>
+                    </div>
+                    
+                    {% if summary and summary.top_cost_drivers %}
+                        {% for driver in summary.top_cost_drivers %}
+                        <div class="cost-driver-row">
+                            <div class="cost-driver-rank">{{ driver.rank }}</div>
+                            <div class="cost-driver-info">
+                                <div class="cost-driver-name">{{ driver.disease }}</div>
+                                <div class="cost-driver-cases">{{ "{:,}".format(driver.cases) if driver.cases is number else driver.cases }} estimated cases</div>
+                            </div>
+                            <div class="cost-driver-cost">
+                                <div class="cost-driver-amount">{{ driver.annual_cost }}</div>
+                                <div class="cost-driver-pct">{{ driver.pct_of_total }} of total</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+                            Enter ZIP codes to analyze cost drivers
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- ZIP Code Input Form -->
+        <div class="card" style="margin-top: 1.5rem;">
+            <div class="card-header">
+                <h3 class="section-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    Analyze ZIP Codes
+                </h3>
+            </div>
+            
+            <form id="zipAnalysisForm" action="{{ url_for('executive_dashboard') }}" method="GET" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
+                <div style="flex: 2; min-width: 250px;">
+                    <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.875rem;">
+                        Enter ZIP codes (comma-separated)
+                    </label>
+                    <input type="text" name="zip_codes" id="zipCodesInput" value="{{ request.args.get('zip_codes', '10001,10002,10003') }}" 
+                           class="form-control" placeholder="10001, 10002, 10003"
+                           style="background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem 1rem; color: var(--text-primary); width: 100%;">
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary); font-size: 0.875rem;">
+                        Data Source
+                    </label>
+                    <select name="data_source" id="dataSourceSelect" 
+                            style="background: var(--bg-input); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem 1rem; color: var(--text-primary); width: 100%; cursor: pointer;">
+                        <option value="census" {% if request.args.get('data_source', 'census') == 'census' %}selected{% endif %}>📊 Census Data (2022)</option>
+                        <option value="internet" {% if request.args.get('data_source') == 'internet' %}selected{% endif %}>🌐 Latest Internet Data</option>
+                    </select>
+                </div>
+                <button type="submit" id="analyzeBtn" class="btn btn-primary" style="padding: 0.75rem 2rem;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                        <path d="M22 2L11 13"/>
+                        <path d="M22 2l-7 20-4-9-9-4 20-7z"/>
+                    </svg>
+                    Analyze
+                </button>
+            </form>
+            
+            <div id="dataSourceInfo" style="margin-top: 1rem; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.85rem; display: none;">
+            </div>
+        </div>
+        
+        <script>
+        document.getElementById('zipAnalysisForm').addEventListener('submit', async function(e) {
+            const dataSource = document.getElementById('dataSourceSelect').value;
+            const zipCodes = document.getElementById('zipCodesInput').value;
+            const btn = document.getElementById('analyzeBtn');
+            
+            if (dataSource === 'internet') {
+                e.preventDefault();
+                
+                // Show loading state
+                btn.innerHTML = '<span class="loading-spinner"></span> Fetching Data...';
+                btn.disabled = true;
+                
+                // Fetch data for each ZIP code
+                const zips = zipCodes.split(',').map(z => z.trim()).filter(z => z.length === 5);
+                
+                try {
+                    // Fetch internet data for each ZIP
+                    for (const zip of zips) {
+                        await fetch(`/api/predictive/data-source/fetch-internet/${zip}`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({})
+                        });
+                    }
+                    
+                    // Redirect with data_source param
+                    window.location.href = `/executive-dashboard?zip_codes=${zipCodes}&data_source=internet`;
+                } catch (error) {
+                    console.error('Error fetching data:', error);
+                    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
+                        <path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>
+                    </svg> Analyze`;
+                    btn.disabled = false;
+                    alert('Error fetching data. Please try again.');
+                }
+            }
+            // For census data, form submits normally
+        });
+        
+        // Show info based on data source selection
+        document.getElementById('dataSourceSelect').addEventListener('change', function() {
+            const info = document.getElementById('dataSourceInfo');
+            if (this.value === 'internet') {
+                info.style.display = 'block';
+                info.style.background = 'rgba(41, 151, 255, 0.1)';
+                info.style.border = '1px solid rgba(41, 151, 255, 0.2)';
+                info.style.color = 'var(--accent-blue)';
+                info.innerHTML = '🌐 Internet data will be fetched via Gemini AI for each ZIP code. This may take a moment for first-time fetches.';
+            } else {
+                info.style.display = 'block';
+                info.style.background = 'rgba(48, 209, 88, 0.1)';
+                info.style.border = '1px solid rgba(48, 209, 88, 0.2)';
+                info.style.color = 'var(--accent-teal)';
+                info.innerHTML = '📊 Using official Census Bureau ACS data - reliable government statistics from 2022.';
+            }
+        });
+        </script>
+        
+        <style>
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 0.5rem;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        </style>
+        
+        <!-- Data Quality Footer -->
+        <div style="margin-top: 2rem; padding: 1rem; background: var(--bg-panel); border-radius: 12px; border: 1px solid var(--border-color);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <span style="color: var(--text-secondary); font-size: 0.875rem;">Data Quality:</span>
+                    <span style="color: var(--accent-teal); font-weight: 500; margin-left: 0.5rem;">High Confidence</span>
+                </div>
+                <div style="display: flex; gap: 1.5rem; font-size: 0.875rem; color: var(--text-secondary);">
+                    <span>Validation: <span style="color: var(--text-primary);">Not independently validated</span></span>
+                    <span>Data Freshness: <span style="color: var(--text-primary);">CDC PLACES 2024</span></span>
+                    <span>Model Version: <span style="color: var(--text-primary);">v3.0 Calibrated</span></span>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}

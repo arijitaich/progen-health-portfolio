@@ -1,0 +1,1005 @@
+{% extends "base.html" %}
+
+{% block title %}Predictive Analytics - ProGen Health Platform{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Data Source Selection Modal */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s ease;
+    }
+    
+    .modal-overlay.active {
+        opacity: 1;
+        visibility: visible;
+    }
+    
+    .modal-content {
+        background: var(--bg-panel);
+        border-radius: 20px;
+        padding: 2rem;
+        max-width: 500px;
+        width: 90%;
+        border: 1px solid var(--border-color);
+        transform: scale(0.9);
+        transition: transform 0.3s ease;
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+    }
+    
+    .modal-overlay.active .modal-content {
+        transform: scale(1);
+    }
+    
+    .modal-header {
+        text-align: center;
+        margin-bottom: 1.5rem;
+    }
+    
+    .modal-icon {
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+    }
+    
+    .modal-icon svg {
+        width: 32px;
+        height: 32px;
+        color: white;
+    }
+    
+    .modal-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+    
+    .modal-subtitle {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+    }
+    
+    .data-source-options {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        margin: 1.5rem 0;
+    }
+    
+    .data-source-option {
+        background: var(--bg-body);
+        border: 2px solid var(--border-color);
+        border-radius: 12px;
+        padding: 1.25rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    
+    .data-source-option:hover {
+        border-color: var(--accent-blue);
+        background: rgba(41, 151, 255, 0.05);
+    }
+    
+    .data-source-option.selected {
+        border-color: var(--accent-blue);
+        background: rgba(41, 151, 255, 0.1);
+    }
+    
+    .option-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    
+    .option-icon.census {
+        background: linear-gradient(135deg, rgba(48, 209, 88, 0.2), rgba(48, 209, 88, 0.1));
+        color: var(--accent-teal);
+    }
+    
+    .option-icon.internet {
+        background: linear-gradient(135deg, rgba(41, 151, 255, 0.2), rgba(41, 151, 255, 0.1));
+        color: var(--accent-blue);
+    }
+    
+    .option-details {
+        flex: 1;
+    }
+    
+    .option-title {
+        font-weight: 600;
+        font-size: 1rem;
+        margin-bottom: 0.25rem;
+    }
+    
+    .option-description {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        margin-bottom: 0.5rem;
+    }
+    
+    .option-meta {
+        display: flex;
+        gap: 1rem;
+        font-size: 0.75rem;
+    }
+    
+    .option-meta span {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        color: var(--text-tertiary);
+    }
+    
+    .modal-actions {
+        display: flex;
+        gap: 1rem;
+        margin-top: 1.5rem;
+    }
+    
+    .modal-btn {
+        flex: 1;
+        padding: 1rem;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: none;
+        font-size: 1rem;
+    }
+    
+    .modal-btn.primary {
+        background: linear-gradient(135deg, var(--accent-blue), #0077ed);
+        color: white;
+    }
+    
+    .modal-btn.primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(41, 151, 255, 0.3);
+    }
+    
+    .modal-btn.secondary {
+        background: var(--bg-body);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
+    }
+    
+    .modal-btn.secondary:hover {
+        background: var(--bg-panel-hover);
+    }
+    
+    .loading-spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        border-top-color: white;
+        animation: spin 1s ease-in-out infinite;
+        margin-right: 0.5rem;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    .analytics-hero {
+        background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 50%, #0f0f23 100%);
+        border-radius: 20px;
+        padding: 2.5rem;
+        margin-bottom: 2rem;
+        border: 1px solid rgba(41, 151, 255, 0.15);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .analytics-hero::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: radial-gradient(ellipse at 30% 0%, rgba(41, 151, 255, 0.15) 0%, transparent 50%),
+                    radial-gradient(ellipse at 70% 100%, rgba(48, 209, 88, 0.1) 0%, transparent 50%);
+        pointer-events: none;
+    }
+    
+    .hero-content {
+        position: relative;
+        z-index: 1;
+    }
+    
+    .hero-title {
+        font-size: 2.25rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+    
+    .hero-title span {
+        background: linear-gradient(90deg, #2997ff, #30d158);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    
+    .hero-subtitle {
+        color: var(--text-secondary);
+        font-size: 1.125rem;
+        max-width: 600px;
+    }
+    
+    .search-container {
+        margin-top: 2rem;
+        display: flex;
+        gap: 1rem;
+        max-width: 600px;
+    }
+    
+    .search-input {
+        flex: 1;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 1rem 1.25rem;
+        font-size: 1rem;
+        color: var(--text-primary);
+        transition: all 0.2s ease;
+    }
+    
+    .search-input:focus {
+        outline: none;
+        border-color: var(--accent-blue);
+        background: rgba(255, 255, 255, 0.08);
+        box-shadow: 0 0 0 3px rgba(41, 151, 255, 0.1);
+    }
+    
+    .search-btn {
+        background: linear-gradient(135deg, var(--accent-blue), #0077ed);
+        border: none;
+        border-radius: 12px;
+        padding: 1rem 2rem;
+        font-weight: 600;
+        color: white;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .search-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(41, 151, 255, 0.3);
+    }
+    
+    .location-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: rgba(41, 151, 255, 0.1);
+        border: 1px solid rgba(41, 151, 255, 0.2);
+        border-radius: 25px;
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+        color: var(--accent-blue);
+        margin-top: 1.5rem;
+    }
+    
+    .results-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+    
+    .results-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+    }
+    
+    .results-meta {
+        display: flex;
+        gap: 1.5rem;
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+    }
+    
+    .disease-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 1.25rem;
+    }
+    
+    .disease-card {
+        background: var(--bg-panel);
+        border-radius: 16px;
+        padding: 1.5rem;
+        border: 1px solid var(--border-color);
+        transition: all 0.2s ease;
+    }
+    
+    .disease-card:hover {
+        border-color: var(--accent-blue);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+    }
+    
+    .disease-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+    }
+    
+    .disease-name {
+        font-size: 1.125rem;
+        font-weight: 600;
+    }
+    
+    .disease-category {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        background: var(--bg-body);
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+    }
+    
+    .accuracy-tag {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        font-weight: 500;
+    }
+    
+    .accuracy-excellent {
+        background: rgba(48, 209, 88, 0.15);
+        color: var(--accent-teal);
+    }
+    
+    .accuracy-good {
+        background: rgba(255, 159, 10, 0.15);
+        color: var(--accent-orange);
+    }
+    
+    .prevalence-display {
+        text-align: center;
+        padding: 1.5rem 0;
+        border-top: 1px solid var(--border-color);
+        border-bottom: 1px solid var(--border-color);
+        margin: 1rem 0;
+    }
+    
+    .prevalence-value {
+        font-size: 3rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+    
+    .prevalence-label {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        margin-top: 0.5rem;
+    }
+    
+    .trend-indicator {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+        font-size: 0.875rem;
+    }
+    
+    .trend-up {
+        color: var(--accent-red);
+    }
+    
+    .trend-down {
+        color: var(--accent-teal);
+    }
+    
+    .trend-stable {
+        color: var(--text-secondary);
+    }
+    
+    .disease-stats {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+    
+    .stat-item {
+        text-align: center;
+    }
+    
+    .stat-value {
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+    
+    .stat-label {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+    }
+    
+    .cost-summary {
+        background: linear-gradient(135deg, rgba(255, 159, 10, 0.1) 0%, rgba(255, 69, 58, 0.05) 100%);
+        border: 1px solid rgba(255, 159, 10, 0.2);
+        border-radius: 16px;
+        padding: 2rem;
+        margin-top: 2rem;
+    }
+    
+    .cost-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 2rem;
+        margin-top: 1.5rem;
+    }
+    
+    .cost-item {
+        text-align: center;
+    }
+    
+    .cost-value {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--accent-orange);
+    }
+    
+    .cost-label {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        margin-top: 0.25rem;
+    }
+    
+    .risk-meter {
+        margin-top: 2rem;
+        padding: 1.5rem;
+        background: var(--bg-panel);
+        border-radius: 16px;
+        border: 1px solid var(--border-color);
+    }
+    
+    .risk-meter-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+    
+    .risk-score-display {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+    }
+    
+    .risk-score-value {
+        font-size: 3rem;
+        font-weight: 700;
+    }
+    
+    .risk-score-label {
+        font-size: 1rem;
+        color: var(--text-secondary);
+    }
+    
+    .risk-bar {
+        height: 12px;
+        background: linear-gradient(90deg, var(--accent-teal), var(--accent-yellow), var(--accent-orange), var(--accent-red));
+        border-radius: 6px;
+        position: relative;
+    }
+    
+    .risk-indicator {
+        position: absolute;
+        top: -4px;
+        width: 20px;
+        height: 20px;
+        background: white;
+        border-radius: 50%;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        transform: translateX(-50%);
+    }
+    
+    .risk-labels {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.5rem;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+    }
+    
+    .no-results {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: var(--text-secondary);
+    }
+    
+    .no-results-icon {
+        width: 80px;
+        height: 80px;
+        margin: 0 auto 1.5rem;
+        opacity: 0.3;
+    }
+    
+    @media (max-width: 1024px) {
+        .cost-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    {% include "partials/sidebar.html" %}
+    
+    <main class="main-content">
+        <!-- Hero Section -->
+        <div class="analytics-hero">
+            <div class="hero-content">
+                <h1 class="hero-title">
+                    <span>AI-Powered</span> Disease Prediction
+                </h1>
+                <p class="hero-subtitle">
+                    Predict chronic disease prevalence for any ZIP code. 
+                    Powered by CDC PLACES data and Gemini AI trend analysis.
+                </p>
+                
+                <form action="{{ url_for('predictive_analytics') }}" method="GET" class="search-container">
+                    <input type="text" name="zip_code" class="search-input" 
+                           placeholder="Enter ZIP code (e.g., 10001)" 
+                           value="{{ zip_code or '' }}"
+                           pattern="[0-9]{5}" maxlength="5">
+                    <button type="submit" class="search-btn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                        Predict
+                    </button>
+                </form>
+                
+                {% if prediction %}
+                <div class="location-badge">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                        <circle cx="12" cy="10" r="3"/>
+                    </svg>
+                    {{ prediction.county }} County, {{ prediction.state }} · ZIP {{ prediction.zip_code }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        {% if prediction %}
+        <!-- Results Header -->
+        <div class="results-header">
+            <h2 class="results-title">2026 Disease Predictions</h2>
+            <div class="results-meta">
+                <span>Population: <strong>{{ "{:,}".format(prediction.population) }}</strong></span>
+                <span>Risk Tier: <strong style="color: {% if prediction.risk_tier == 'Critical' %}var(--accent-red){% elif prediction.risk_tier == 'High' %}var(--accent-orange){% else %}var(--accent-teal){% endif %};">{{ prediction.risk_tier }}</strong></span>
+                <span>Data Sources: {{ prediction.data_sources | length }}</span>
+            </div>
+        </div>
+        
+        <!-- Data Source Badge -->
+        <div style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem;">
+            <span style="padding: 0.5rem 1rem; border-radius: 20px; font-size: 0.875rem; font-weight: 500;
+                {% if prediction.data_source_used == 'internet' %}
+                background: linear-gradient(135deg, rgba(41, 151, 255, 0.15), rgba(41, 151, 255, 0.05));
+                border: 1px solid rgba(41, 151, 255, 0.3);
+                color: var(--accent-blue);
+                {% else %}
+                background: linear-gradient(135deg, rgba(48, 209, 88, 0.15), rgba(48, 209, 88, 0.05));
+                border: 1px solid rgba(48, 209, 88, 0.3);
+                color: var(--accent-teal);
+                {% endif %}
+            ">
+                {% if prediction.data_source_used == 'internet' %}
+                🌐 {{ prediction.data_source_label or 'Latest Internet Data' }}
+                {% else %}
+                📊 {{ prediction.data_source_label or 'Census ACS Data' }}
+                {% endif %}
+            </span>
+            <span style="font-size: 0.8rem; color: var(--text-tertiary);">
+                {% if prediction.data_source_used == 'internet' %}
+                Using real-time data fetched from web sources
+                {% else %}
+                Using official Census Bureau statistics
+                {% endif %}
+            </span>
+        </div>
+        
+        <!-- Risk Meter -->
+        <div class="risk-meter">
+            <div class="risk-meter-header">
+                <div>
+                    <h3 style="font-size: 1rem; margin-bottom: 0.25rem;">Composite Risk Score</h3>
+                    <p style="font-size: 0.875rem; color: var(--text-secondary);">Based on 12 chronic disease predictions</p>
+                </div>
+                <div class="risk-score-display">
+                    <span class="risk-score-value" style="color: {% if prediction.risk_score >= 70 %}var(--accent-red){% elif prediction.risk_score >= 50 %}var(--accent-orange){% else %}var(--accent-teal){% endif %};">{{ prediction.risk_score }}</span>
+                    <span class="risk-score-label">/ 100</span>
+                </div>
+            </div>
+            <div class="risk-bar">
+                <div class="risk-indicator" style="left: {{ prediction.risk_score }}%;"></div>
+            </div>
+            <div class="risk-labels">
+                <span>Low Risk</span>
+                <span>Moderate</span>
+                <span>Elevated</span>
+                <span>High</span>
+                <span>Critical</span>
+            </div>
+        </div>
+        
+        <!-- Disease Cards Grid -->
+        <div class="disease-grid" style="margin-top: 2rem;">
+            {% for disease in prediction.diseases %}
+            <div class="disease-card">
+                <div class="disease-header">
+                    <div>
+                        <div class="disease-name">{{ disease.display_name }}</div>
+                        <div class="disease-category">{{ disease.category }}</div>
+                    </div>
+                    <span class="accuracy-tag {% if disease.accuracy_grade == 'Excellent' %}accuracy-excellent{% else %}accuracy-good{% endif %}">
+                        {{ disease.accuracy_grade }}
+                    </span>
+                </div>
+                
+                <div class="prevalence-display">
+                    <div class="prevalence-value" style="color: {% if disease.predicted_prevalence > 20 %}var(--accent-red){% elif disease.predicted_prevalence > 10 %}var(--accent-orange){% else %}var(--accent-teal){% endif %};">
+                        {{ "%.1f" | format(disease.predicted_prevalence) }}%
+                    </div>
+                    <div class="prevalence-label">Predicted Prevalence (2026)</div>
+                    <div class="trend-indicator {% if disease.trend_direction == 'increasing' %}trend-up{% elif disease.trend_direction == 'decreasing' %}trend-down{% else %}trend-stable{% endif %}">
+                        {% if disease.trend_direction == 'increasing' %}
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                        </svg>
+                        +{{ "%.1f" | format(disease.annual_change_pct) }}%/yr
+                        {% elif disease.trend_direction == 'decreasing' %}
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
+                        </svg>
+                        {{ "%.1f" | format(disease.annual_change_pct) }}%/yr
+                        {% else %}
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                        Stable
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="disease-stats">
+                    <div class="stat-item">
+                        <div class="stat-value">{{ "%.1f" | format(disease.cdc_baseline) }}%</div>
+                        <div class="stat-label">CDC Baseline</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">{{ "%.0f" | format(disease.confidence_score * 100) }}%</div>
+                        <div class="stat-label">Confidence</div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        {% if prediction.cost_projections %}
+        <!-- Cost Summary -->
+        <div class="cost-summary">
+            <h3 style="font-size: 1.25rem; margin-bottom: 0.5rem;">💰 Insurance Cost Projections (2026)</h3>
+            <p style="color: var(--text-secondary); font-size: 0.875rem;">Based on disease prevalence and industry cost benchmarks</p>
+            
+            <div class="cost-grid">
+                <div class="cost-item">
+                    <div class="cost-value">${{ "{:,.0f}".format(prediction.total_annual_cost) }}</div>
+                    <div class="cost-label">Total Annual Cost</div>
+                </div>
+                <div class="cost-item">
+                    <div class="cost-value">${{ "{:,.2f}".format(prediction.pmpm) }}</div>
+                    <div class="cost-label">PMPM</div>
+                </div>
+                <div class="cost-item">
+                    <div class="cost-value">{{ "{:,}".format(prediction.population) }}</div>
+                    <div class="cost-label">Population</div>
+                </div>
+                <div class="cost-item">
+                    <div class="cost-value">{{ prediction.diseases | length }}</div>
+                    <div class="cost-label">Diseases Tracked</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Top Cost Drivers Table -->
+        <div class="card" style="margin-top: 2rem;">
+            <div class="card-header">
+                <h3>Top Cost Drivers by Disease</h3>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Disease</th>
+                            <th>Prevalence</th>
+                            <th>Est. Cases</th>
+                            <th>Cost/Patient</th>
+                            <th>Total Cost</th>
+                            <th>Risk Tier</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cost in prediction.cost_projections | sort(attribute='total_annual_cost', reverse=True) %}
+                        <tr>
+                            <td><strong>{{ cost.display_name }}</strong></td>
+                            <td>{{ "%.1f" | format(cost.prevalence_pct) }}%</td>
+                            <td>{{ "{:,}".format(cost.estimated_cases) }}</td>
+                            <td>${{ "{:,}".format(cost.cost_per_patient) }}</td>
+                            <td style="color: var(--accent-orange); font-weight: 600;">${{ "{:,.0f}".format(cost.total_annual_cost) }}</td>
+                            <td>
+                                <span class="badge badge-{% if cost.risk_tier == 'Critical' %}critical{% elif cost.risk_tier == 'High' %}high{% elif cost.risk_tier == 'Elevated' %}warning{% else %}low{% endif %}">
+                                    {{ cost.risk_tier }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% else %}
+        <!-- No Results State -->
+        <div class="no-results">
+            <svg class="no-results-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+            </svg>
+            <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Enter a ZIP Code to Start</h3>
+            <p style="max-width: 400px; margin: 0 auto;">
+                Get AI-powered disease prevalence predictions for any US ZIP code. 
+                Estimates are calibrated to CDC PLACES data and have not been independently validated.
+            </p>
+        </div>
+        {% endif %}
+    </main>
+</div>
+
+<!-- Data Source Selection Modal -->
+<div id="dataSourceModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div class="modal-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                    <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+                    <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+                </svg>
+            </div>
+            <h2 class="modal-title">Choose Data Source</h2>
+            <p class="modal-subtitle">Census data is available for ZIP <span id="modalZipCode"></span></p>
+        </div>
+        
+        <div class="data-source-options">
+            <div class="data-source-option selected" data-source="census" onclick="selectDataSource('census')">
+                <div class="option-icon census">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4z"/>
+                        <path d="M8 14v3M12 14v3M16 14v3"/>
+                    </svg>
+                </div>
+                <div class="option-details">
+                    <div class="option-title">📊 Census Data</div>
+                    <div class="option-description">Use official Census Bureau ACS data - reliable government statistics</div>
+                    <div class="option-meta">
+                        <span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <polyline points="12 6 12 12 16 14"/>
+                            </svg>
+                            <span id="censusYear">2022</span>
+                        </span>
+                        <span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                <polyline points="22 4 12 14.01 9 11.01"/>
+                            </svg>
+                            Official Source
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="data-source-option" data-source="internet" onclick="selectDataSource('internet')">
+                <div class="option-icon internet">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="2" y1="12" x2="22" y2="12"/>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                    </svg>
+                </div>
+                <div class="option-details">
+                    <div class="option-title">🌐 Latest Internet Data</div>
+                    <div class="option-description">Fetch fresh 2024-2025 data from web sources</div>
+                    <div class="option-meta">
+                        <span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="23 4 23 10 17 10"/>
+                                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                            </svg>
+                            <span id="internetStatus">Live Fetch</span>
+                        </span>
+                        <span>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                            </svg>
+                            Multiple Sources
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="modal-actions">
+            <button class="modal-btn secondary" onclick="closeModal()">Cancel</button>
+            <button class="modal-btn primary" id="proceedBtn" onclick="proceedWithPrediction()">
+                Continue with Census Data
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+let selectedDataSource = 'census';
+let pendingZipCode = '';
+
+// Intercept form submission
+document.querySelector('.search-container').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const zipInput = document.querySelector('.search-input');
+    const zipCode = zipInput.value.trim();
+    
+    if (!zipCode || zipCode.length !== 5) {
+        alert('Please enter a valid 5-digit ZIP code');
+        return;
+    }
+    
+    pendingZipCode = zipCode;
+    
+    // Check data source availability
+    try {
+        const response = await fetch(`/api/predictive/data-source/check/${zipCode}`);
+        const data = await response.json();
+        
+        if (data.show_popup && data.census_data.exists) {
+            // Census data exists - show popup
+            document.getElementById('modalZipCode').textContent = zipCode;
+            document.getElementById('censusYear').textContent = data.census_data.data_year || '2022';
+            
+            // Check if internet data is cached
+            if (data.internet_data.exists) {
+                document.getElementById('internetStatus').textContent = 'Cached';
+            } else {
+                document.getElementById('internetStatus').textContent = 'Live Fetch';
+            }
+            
+            openModal();
+        } else {
+            // No census data - proceed with internet fetch directly
+            window.location.href = `/predictive-analytics?zip_code=${zipCode}&data_source=internet`;
+        }
+    } catch (error) {
+        console.error('Error checking data sources:', error);
+        // Fallback - just proceed with default
+        window.location.href = `/predictive-analytics?zip_code=${zipCode}&data_source=census`;
+    }
+});
+
+function openModal() {
+    document.getElementById('dataSourceModal').classList.add('active');
+}
+
+function closeModal() {
+    document.getElementById('dataSourceModal').classList.remove('active');
+}
+
+function selectDataSource(source) {
+    selectedDataSource = source;
+    
+    // Update UI
+    document.querySelectorAll('.data-source-option').forEach(opt => {
+        opt.classList.remove('selected');
+    });
+    document.querySelector(`.data-source-option[data-source="${source}"]`).classList.add('selected');
+    
+    // Update button text
+    const btn = document.getElementById('proceedBtn');
+    if (source === 'census') {
+        btn.textContent = 'Continue with Census Data';
+    } else {
+        btn.textContent = 'Fetch Latest Data';
+    }
+}
+
+async function proceedWithPrediction() {
+    const btn = document.getElementById('proceedBtn');
+    
+    if (selectedDataSource === 'internet') {
+        // Show loading state
+        btn.innerHTML = '<span class="loading-spinner"></span> Fetching...';
+        btn.disabled = true;
+        
+        try {
+            // Fetch internet data first
+            const response = await fetch(`/api/predictive/data-source/fetch-internet/${pendingZipCode}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({})
+            });
+            const result = await response.json();
+            
+            if (result.success || result.data) {
+                // Data fetched successfully, proceed
+                window.location.href = `/predictive-analytics?zip_code=${pendingZipCode}&data_source=internet`;
+            } else {
+                alert('Failed to fetch internet data. Falling back to Census data.');
+                window.location.href = `/predictive-analytics?zip_code=${pendingZipCode}&data_source=census`;
+            }
+        } catch (error) {
+            console.error('Error fetching internet data:', error);
+            alert('Error fetching data. Using Census data instead.');
+            window.location.href = `/predictive-analytics?zip_code=${pendingZipCode}&data_source=census`;
+        }
+    } else {
+        // Census data - proceed directly
+        window.location.href = `/predictive-analytics?zip_code=${pendingZipCode}&data_source=census`;
+    }
+    
+    closeModal();
+}
+
+// Close modal on outside click
+document.getElementById('dataSourceModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeModal();
+    }
+});
+
+// Close modal on Escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeModal();
+    }
+});
+</script>
+{% endblock %}

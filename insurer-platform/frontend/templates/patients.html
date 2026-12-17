@@ -1,0 +1,598 @@
+{% extends "base.html" %}
+
+{% block title %}Patients - ProGen Health Adherence{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Enrichment Queue Panel Styles */
+    .enrichment-panel {
+        background: linear-gradient(135deg, var(--bg-card) 0%, rgba(30, 30, 35, 0.95) 100%);
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        border: 1px solid var(--border-color);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .enrichment-panel::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple), var(--accent-pink));
+    }
+    
+    .enrichment-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+    
+    .enrichment-title {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    
+    .enrichment-title h3 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+    
+    .enrichment-title .icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: rgba(52, 152, 219, 0.15);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #3498db;
+    }
+    
+    .status-badge {
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    
+    .status-badge.running {
+        background: rgba(46, 213, 115, 0.15);
+        color: #2ed573;
+        animation: pulse 2s infinite;
+    }
+    
+    .status-badge.paused {
+        background: rgba(255, 165, 2, 0.15);
+        color: #ffa502;
+    }
+    
+    .status-badge.stopped {
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text-secondary);
+    }
+    
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.6; }
+    }
+    
+    .enrichment-stats {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    
+    @media (max-width: 900px) {
+        .enrichment-stats {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+    
+    .stat-item {
+        text-align: center;
+        padding: 0.75rem;
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 10px;
+    }
+    
+    .stat-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        line-height: 1;
+        margin-bottom: 0.25rem;
+    }
+    
+    .stat-label {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-tertiary);
+    }
+    
+    .progress-container {
+        margin-bottom: 1rem;
+    }
+    
+    .progress-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+        font-size: 0.8rem;
+    }
+    
+    .progress-bar {
+        height: 8px;
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 4px;
+        overflow: hidden;
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #3498db, #2ed573);
+        border-radius: 4px;
+        transition: width 0.5s ease-out;
+    }
+    
+    .enrichment-controls {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+    
+    .enrichment-controls .btn {
+        min-width: 100px;
+    }
+    
+    .btn-success {
+        background: linear-gradient(135deg, #2ed573, #26de81);
+        color: white;
+    }
+    
+    .btn-warning {
+        background: linear-gradient(135deg, #ffa502, #ffbe4d);
+        color: #1a1a1a;
+    }
+    
+    .btn-danger {
+        background: linear-gradient(135deg, #ff4757, #ff6b7a);
+        color: white;
+    }
+    
+    .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    
+    .enrichment-info {
+        font-size: 0.8rem;
+        color: var(--text-tertiary);
+        margin-top: 0.75rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    .enrichment-info .error {
+        color: #ff6b7a;
+    }
+    
+    /* Badge for unenriched patients */
+    .badge-pending {
+        background: rgba(255, 165, 2, 0.15);
+        color: #ffa502;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="app-container">
+    {% include "partials/sidebar.html" %}
+    
+    <main class="main-content">
+        <div class="page-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1 class="page-title">Patients</h1>
+                <p class="page-subtitle">Manage and monitor patient risk profiles</p>
+            </div>
+            <a href="{{ url_for('new_patient') }}" class="btn btn-primary">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="5" x2="12" y2="19"/>
+                    <line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+                Add Patient
+            </a>
+        </div>
+        
+        <!-- Enrichment Queue Control Panel -->
+        <div class="enrichment-panel" id="enrichmentPanel">
+            <div class="enrichment-header">
+                <div class="enrichment-title">
+                    <div class="icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                            <path d="M2 17l10 5 10-5"/>
+                            <path d="M2 12l10 5 10-5"/>
+                        </svg>
+                    </div>
+                    <h3>Background Enrichment Queue</h3>
+                </div>
+                <span class="status-badge {{ queue_status.status or 'stopped' }}" id="queueStatusBadge">
+                    {{ (queue_status.status or 'stopped')|upper }}
+                </span>
+            </div>
+            
+            <div class="enrichment-stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="statTotal">{{ queue_status.total_patients or 0 }}</div>
+                    <div class="stat-label">Total</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statPending">{{ queue_status.pending_patients or 0 }}</div>
+                    <div class="stat-label">Pending</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statProcessed" style="color: #2ed573;">{{ queue_status.processed_patients or 0 }}</div>
+                    <div class="stat-label">Enriched</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statSkipped" style="color: #3498db;">{{ queue_status.skipped_patients or 0 }}</div>
+                    <div class="stat-label">Already Done</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statFailed" style="color: #ff6b7a;">{{ queue_status.failed_patients or 0 }}</div>
+                    <div class="stat-label">Failed</div>
+                </div>
+            </div>
+            
+            <div class="progress-container">
+                <div class="progress-header">
+                    <span>Progress</span>
+                    <span id="progressPercent">{{ queue_status.progress_percent or 0 }}%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: {{ queue_status.progress_percent or 0 }}%;"></div>
+                </div>
+            </div>
+            
+            <div class="enrichment-controls">
+                <button class="btn btn-secondary" id="btnInitialize" onclick="initializeQueue()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 2v6h-6"/>
+                        <path d="M3 12a9 9 0 0 1 15-6.7L21 8"/>
+                        <path d="M3 22v-6h6"/>
+                        <path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>
+                    </svg>
+                    Scan Patients
+                </button>
+                <button class="btn btn-success" id="btnStart" onclick="startQueue()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="5 3 19 12 5 21 5 3"/>
+                    </svg>
+                    Start
+                </button>
+                <button class="btn btn-warning" id="btnPause" onclick="pauseQueue()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="6" y="4" width="4" height="16"/>
+                        <rect x="14" y="4" width="4" height="16"/>
+                    </svg>
+                    Pause
+                </button>
+                <button class="btn btn-danger" id="btnStop" onclick="stopQueue()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                    </svg>
+                    Stop
+                </button>
+            </div>
+            
+            <div class="enrichment-info" id="enrichmentInfo">
+                {% if queue_status.last_error %}
+                    <span class="error">Last error: {{ queue_status.last_error }}</span>
+                {% else %}
+                    <span>Upload patients via Batch Upload, then click "Scan Patients" and "Start" to begin background enrichment analysis.</span>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Filters -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <form method="GET" class="filters">
+                <div class="filter-group" style="flex: 1;">
+                    <div class="search-box" style="width: 100%;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                        <input type="text" name="search" value="{{ search }}" class="form-input" placeholder="Search by name, ID, or ZIP code...">
+                    </div>
+                </div>
+                <div class="filter-group">
+                    <label>Risk Level:</label>
+                    <select name="risk_level" class="form-select" style="width: 150px;">
+                        <option value="">All</option>
+                        <option value="critical" {% if risk_level == 'critical' %}selected{% endif %}>Critical</option>
+                        <option value="high" {% if risk_level == 'high' %}selected{% endif %}>High</option>
+                        <option value="medium" {% if risk_level == 'medium' %}selected{% endif %}>Medium</option>
+                        <option value="low" {% if risk_level == 'low' %}selected{% endif %}>Low</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-secondary">Filter</button>
+            </form>
+        </div>
+        
+        <!-- Patients Table -->
+        {% if patients %}
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>External ID</th>
+                            <th>ZIP Code</th>
+                            <th>Risk Level</th>
+                            <th>Risk Score</th>
+                            <th>Segment</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for patient in patients %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('patient_detail', patient_id=patient.id) }}" style="color: var(--text-primary); font-weight: 500;">
+                                        {{ patient.first_name }} {{ patient.last_name }}
+                                    </a>
+                                </td>
+                                <td style="color: var(--text-secondary);">{{ patient.external_id or '-' }}</td>
+                                <td>{{ patient.zip_code }}</td>
+                                <td>
+                                    {% if patient.risk_level %}
+                                        <span class="badge badge-{{ patient.risk_level }}">{{ patient.risk_level }}</span>
+                                    {% else %}
+                                        <span class="badge badge-pending">Pending</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if patient.risk_score %}
+                                        {{ "%.1f"|format(patient.risk_score * 100) }}%
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if patient.adherence_segment %}
+                                        <span class="badge badge-purple">{{ patient.adherence_segment.replace('_', ' ').title() }}</span>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div style="display: flex; gap: 0.5rem;">
+                                        <a href="{{ url_for('patient_detail', patient_id=patient.id) }}" class="btn btn-secondary btn-sm">View</a>
+                                        {% if not patient.risk_level %}
+                                        <form method="POST" action="{{ url_for('enrich_patient', patient_id=patient.id) }}" style="display: inline;">
+                                            <button type="submit" class="btn btn-primary btn-sm">Enrich</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            <div style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 1.5rem;">
+                {% if page > 1 %}
+                    <a href="?page={{ page - 1 }}&search={{ search }}&risk_level={{ risk_level }}" class="btn btn-secondary btn-sm">Previous</a>
+                {% endif %}
+                <span style="padding: 0.5rem 1rem; color: var(--text-secondary);">Page {{ page }}</span>
+                {% if patients|length == 50 %}
+                    <a href="?page={{ page + 1 }}&search={{ search }}&risk_level={{ risk_level }}" class="btn btn-secondary btn-sm">Next</a>
+                {% endif %}
+            </div>
+        {% else %}
+            <div class="card">
+                <div class="empty-state">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    <h3>No Patients Found</h3>
+                    <p>{% if search or risk_level %}Try adjusting your filters{% else %}Get started by adding your first patient{% endif %}</p>
+                    {% if not search and not risk_level %}
+                        <a href="{{ url_for('new_patient') }}" class="btn btn-primary" style="margin-top: 1rem;">Add Patient</a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Enrichment Queue Management
+let pollInterval = null;
+let currentStatus = '{{ queue_status.status or "stopped" }}';
+
+// Update UI based on queue status
+function updateUI(data) {
+    // Update stats
+    document.getElementById('statTotal').textContent = data.total_patients || 0;
+    document.getElementById('statPending').textContent = data.pending_patients || 0;
+    document.getElementById('statProcessed').textContent = data.processed_patients || 0;
+    document.getElementById('statSkipped').textContent = data.skipped_patients || 0;
+    document.getElementById('statFailed').textContent = data.failed_patients || 0;
+    
+    // Update progress
+    const progress = data.progress_percent || 0;
+    document.getElementById('progressPercent').textContent = progress.toFixed(1) + '%';
+    document.getElementById('progressFill').style.width = progress + '%';
+    
+    // Update status badge
+    const badge = document.getElementById('queueStatusBadge');
+    const status = data.status || 'stopped';
+    badge.textContent = status.toUpperCase();
+    badge.className = 'status-badge ' + status;
+    
+    // Update info
+    const info = document.getElementById('enrichmentInfo');
+    if (data.last_error) {
+        info.innerHTML = '<span class="error">Last error: ' + data.last_error + '</span>';
+    } else if (status === 'running') {
+        info.innerHTML = '<span>Processing patients in background... You can navigate away safely.</span>';
+    } else if (status === 'paused') {
+        info.innerHTML = '<span>Queue paused. Click "Start" to resume from where it left off.</span>';
+    } else {
+        info.innerHTML = '<span>Upload patients via Batch Upload, then click "Scan Patients" and "Start" to begin background enrichment analysis.</span>';
+    }
+    
+    // Update button states
+    updateButtonStates(status);
+    
+    currentStatus = status;
+}
+
+function updateButtonStates(status) {
+    const btnStart = document.getElementById('btnStart');
+    const btnPause = document.getElementById('btnPause');
+    const btnStop = document.getElementById('btnStop');
+    const btnInitialize = document.getElementById('btnInitialize');
+    
+    if (status === 'running') {
+        btnStart.disabled = true;
+        btnPause.disabled = false;
+        btnStop.disabled = false;
+        btnInitialize.disabled = true;
+    } else if (status === 'paused') {
+        btnStart.disabled = false;
+        btnPause.disabled = true;
+        btnStop.disabled = false;
+        btnInitialize.disabled = true;
+    } else {
+        btnStart.disabled = false;
+        btnPause.disabled = true;
+        btnStop.disabled = true;
+        btnInitialize.disabled = false;
+    }
+}
+
+// API calls
+async function initializeQueue() {
+    try {
+        const response = await fetch('/api/enrichment-queue/initialize', { method: 'POST' });
+        const data = await response.json();
+        if (data.error) {
+            alert('Error: ' + data.error);
+        } else {
+            // Refresh status
+            refreshStatus();
+        }
+    } catch (e) {
+        alert('Failed to initialize queue: ' + e.message);
+    }
+}
+
+async function startQueue() {
+    try {
+        const response = await fetch('/api/enrichment-queue/start', { method: 'POST' });
+        const data = await response.json();
+        if (data.error) {
+            alert('Error: ' + data.error);
+        } else {
+            updateUI(data);
+            startPolling();
+        }
+    } catch (e) {
+        alert('Failed to start queue: ' + e.message);
+    }
+}
+
+async function pauseQueue() {
+    try {
+        const response = await fetch('/api/enrichment-queue/pause', { method: 'POST' });
+        const data = await response.json();
+        if (data.error) {
+            alert('Error: ' + data.error);
+        } else {
+            updateUI(data);
+            stopPolling();
+        }
+    } catch (e) {
+        alert('Failed to pause queue: ' + e.message);
+    }
+}
+
+async function stopQueue() {
+    try {
+        const response = await fetch('/api/enrichment-queue/stop', { method: 'POST' });
+        const data = await response.json();
+        if (data.error) {
+            alert('Error: ' + data.error);
+        } else {
+            updateUI(data);
+            stopPolling();
+        }
+    } catch (e) {
+        alert('Failed to stop queue: ' + e.message);
+    }
+}
+
+async function refreshStatus() {
+    try {
+        const response = await fetch('/api/enrichment-queue/status');
+        const data = await response.json();
+        updateUI(data);
+    } catch (e) {
+        console.error('Failed to refresh status:', e);
+    }
+}
+
+// Polling for updates
+function startPolling() {
+    if (!pollInterval) {
+        pollInterval = setInterval(refreshStatus, 3000); // Poll every 3 seconds
+    }
+}
+
+function stopPolling() {
+    if (pollInterval) {
+        clearInterval(pollInterval);
+        pollInterval = null;
+    }
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    updateButtonStates(currentStatus);
+    
+    // Start polling if queue is running
+    if (currentStatus === 'running') {
+        startPolling();
+    }
+    
+    // Refresh status on page load
+    refreshStatus();
+});
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', function() {
+    stopPolling();
+});
+</script>
+{% endblock %}

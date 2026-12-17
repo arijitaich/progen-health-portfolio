@@ -1,0 +1,33 @@
+{
+  "poor": [
+    "24604",   // Bishop, VA — listed among poorest ZIPs :contentReference[oaicite:1]{index=1}
+    "75441",   // Enloe, TX — one of poorest ZIPs :contentReference[oaicite:2]{index=2}
+    "70082",   // Pointe-a-la-Hache, LA — poorest ZIP list :contentReference[oaicite:3]{index=3}
+    "39113",   // Mayersville, MS — poorest ZIP list :contentReference[oaicite:4]{index=4}
+    "25134"    // Miami, WV — appears in poor-ZIP lists :contentReference[oaicite:5]{index=5}
+  ],
+  "middle_class_candidate": [
+    "10001",   // NYC, NY — not richest/poorest; good mid-income variation
+    "60601",   // Chicago, IL — city ZIP, diverse income levels
+    "30301",   // Atlanta, GA — urban ZIP, mixed socioeconomic profile
+    "77001",   // Houston, TX — urban ZIP, mixed housing & income
+    "33101",   // Miami, FL — central ZIP, mixed demographics
+    "98101",   // Seattle, WA — urban ZIP, middle-income and above mix
+    "85001",   // Phoenix, AZ — urban ZIP with moderate incomes
+    "20001",   // Washington, DC — urban/mixed income ZIP
+    "90001",   // Los Angeles, CA — mixed-income ZIP, not in richest list
+    "32827"    // Orlando, FL area — moderate income / mixed ZIP
+  ],
+  "rich": [
+    "94027",   // Atherton, CA — among highest per-capita/wealth ZIPs :contentReference[oaicite:6]{index=6}
+    "10007",   // Lower Manhattan, NY — high per-capita income ZIP :contentReference[oaicite:7]{index=7}
+    "94105",   // San Francisco, CA — among high-income ZIPs :contentReference[oaicite:8]{index=8}
+    "33480",   // Palm Beach, FL — high per-capita income ZIP :contentReference[oaicite:9]{index=9}
+    "10282",   // Manhattan, NY — high per-capita income ZIP :contentReference[oaicite:10]{index=10},
+    "19035",   // Gladwyne, PA — high per-capita income ZIP :contentReference[oaicite:11]{index=11}
+    "10280",   // Battery Park City, NY — high-income ZIP :contentReference[oaicite:12]{index=12}
+    "11962",   // Sagaponack, NY — among top per-capita income ZIPs :contentReference[oaicite:13]{index=13}
+    "11005",   // New York, NY (ZCTA 11005) — ranked #1 per-capita income ZIP 2023 :contentReference[oaicite:14]{index=14}
+    "94028"    // Portola Valley, CA — high per-capita income ZIP :contentReference[oaicite:15]{index=15}
+  ]
+}
